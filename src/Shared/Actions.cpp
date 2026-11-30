@@ -480,25 +480,24 @@ void ActionManager::DoLoadOverlayProfileCommand(const ActionCommand& command, Ov
 
     if (command.StrMain.empty())
     {
-        ConfigManager::Get().LoadOverlayProfileDefault(true);
-
         //Tell UI app to load the profile as well
         IPCManager::Get().PostMessageToUIApp(ipcmsg_action, ipcact_overlay_profile_load, MAKELPARAM(ipcactv_ovrl_profile_multi, -2));
 
+        ConfigManager::Get().LoadOverlayProfileDefault(true);
         OutputManager::Get()->ResetOverlays();
     }
     else
     {
+        //Tell UI app to load the profile as well
+        HWND window = (OutputManager::Get() != nullptr) ? OutputManager::Get()->GetWindowHandle() : nullptr;
+
+        IPCManager::Get().SendStringToUIApp(configid_str_state_profile_name_load, command.StrMain, window);
+        IPCManager::Get().PostMessageToUIApp(ipcmsg_action, ipcact_overlay_profile_load, (clear_existing) ? ipcactv_ovrl_profile_multi : ipcactv_ovrl_profile_multi_add);
+
         const bool has_loaded_profile = ConfigManager::Get().LoadMultiOverlayProfileFromFile(command.StrMain + ".ini", clear_existing);
 
         if (has_loaded_profile)
         {
-            //Tell UI app to load the profile as well
-            HWND window = (OutputManager::Get() != nullptr) ? OutputManager::Get()->GetWindowHandle() : nullptr;
-
-            IPCManager::Get().SendStringToUIApp(configid_str_state_profile_name_load, command.StrMain, window);
-            IPCManager::Get().PostMessageToUIApp(ipcmsg_action, ipcact_overlay_profile_load, (clear_existing) ? ipcactv_ovrl_profile_multi : ipcactv_ovrl_profile_multi_add);
-
             OutputManager::Get()->ResetOverlays();
         }
     }
