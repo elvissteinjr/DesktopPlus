@@ -436,37 +436,34 @@ bool ConfigManager::LoadConfigFromFile()
     }
 
     //Do the actual config reading
-    m_ConfigBool[configid_bool_interface_no_ui]                            = config.ReadBool(  "Interface", "NoUIAutoLaunch", false);
-    m_ConfigBool[configid_bool_interface_no_notification_icon]             = config.ReadBool(  "Interface", "NoNotificationIcon", false);
-    m_ConfigString[configid_str_interface_language_file]                   = config.ReadString("Interface", "LanguageFile");
-    m_ConfigBool[configid_bool_interface_show_advanced_settings]           = config.ReadBool(  "Interface", "ShowAdvancedSettings", false);
-    m_ConfigBool[configid_bool_interface_large_style]                      = config.ReadBool(  "Interface", "DisplaySizeLarge", false);
-    m_ConfigInt[configid_int_interface_overlay_current_id]                 = config.ReadInt(   "Interface", "OverlayCurrentID", 0);
-    m_ConfigInt[configid_int_interface_desktop_listing_style]              = config.ReadInt(   "Interface", "DesktopButtonCyclingMode", desktop_listing_style_individual);
-    m_ConfigBool[configid_bool_interface_desktop_buttons_include_combined] = config.ReadBool(  "Interface", "DesktopButtonIncludeAll", false);
-    m_ConfigInt[configid_int_interface_overlaybar_menu_bottom_aligned]     = config.ReadInt(   "Interface", "OverlayBarMenuBottomAligned", -1);
-
-    //Read color string as unsigned int but store it as signed
-    m_ConfigInt[configid_int_interface_background_color] = pun_cast<unsigned int, int>( std::stoul(config.ReadString("Interface", "EnvironmentBackgroundColor", "00000080"), nullptr, 16) );
-
-    m_ConfigInt[configid_int_interface_background_color_display_mode]             = config.ReadInt( "Interface", "EnvironmentBackgroundColorDisplayMode", ui_bgcolor_dispmode_never);
-    m_ConfigBool[configid_bool_interface_dim_ui]                                  = config.ReadBool("Interface", "DimUI", false);
-    m_ConfigBool[configid_bool_interface_blank_space_drag_enabled]                = config.ReadBool("Interface", "BlankSpaceDragEnabled", true);
-    m_ConfigFloat[configid_float_interface_last_vr_ui_scale]                      = config.ReadInt( "Interface", "LastVRUIScale", 100) / 100.0f;
-    m_ConfigFloat[configid_float_interface_desktop_ui_scale_override]             = config.ReadInt( "Interface", "DesktopUIScaleOverride", 0) / 100.0f;
-    m_ConfigBool[configid_bool_interface_warning_compositor_res_hidden]           = config.ReadBool("Interface", "WarningCompositorResolutionHidden",   false);
-    m_ConfigBool[configid_bool_interface_warning_compositor_quality_hidden]       = config.ReadBool("Interface", "WarningCompositorQualityHidden",      false);
-    m_ConfigBool[configid_bool_interface_warning_process_elevation_hidden]        = config.ReadBool("Interface", "WarningProcessElevationHidden",       false);
-    m_ConfigBool[configid_bool_interface_warning_elevated_mode_hidden]            = config.ReadBool("Interface", "WarningElevatedModeHidden",           false);
-    m_ConfigBool[configid_bool_interface_warning_browser_missing_hidden]          = config.ReadBool("Interface", "WarningBrowserMissingHidden",         false);
-    m_ConfigBool[configid_bool_interface_warning_browser_version_mismatch_hidden] = config.ReadBool("Interface", "WarningBrowserVersionMismatchHidden", false);
-    m_ConfigBool[configid_bool_interface_warning_legacy_dashboard_hidden]         = config.ReadBool("Interface", "WarningLegacyDashboardHidden",        false);
-    m_ConfigBool[configid_bool_interface_warning_app_profile_active_hidden]       = config.ReadBool("Interface", "WarningAppProfileActiveHidden",       false);
-    m_ConfigBool[configid_bool_interface_window_settings_restore_state]           = config.ReadBool("Interface", "WindowSettingsRestoreState",   false);
-    m_ConfigBool[configid_bool_interface_window_properties_restore_state]         = config.ReadBool("Interface", "WindowPropertiesRestoreState", false);
-    m_ConfigBool[configid_bool_interface_window_keyboard_restore_state]           = config.ReadBool("Interface", "WindowKeyboardRestoreState",   true);
-    m_ConfigBool[configid_bool_interface_quick_start_hidden]                      = config.ReadBool("Interface", "QuickStartGuideHidden",        false);
-    m_ConfigInt[configid_int_interface_wmr_ignore_vscreens]                       = config.ReadInt( "Interface", "WMRIgnoreVScreens", -1);
+    m_ConfigBool[configid_bool_interface_no_ui]                                   = config.ReadBool(  "Interface", "NoUIAutoLaunch", false);
+    m_ConfigBool[configid_bool_interface_no_notification_icon]                    = config.ReadBool(  "Interface", "NoNotificationIcon", false);
+    m_ConfigString[configid_str_interface_language_file]                          = config.ReadString("Interface", "LanguageFile");
+    m_ConfigBool[configid_bool_interface_show_advanced_settings]                  = config.ReadBool(  "Interface", "ShowAdvancedSettings", false);
+    m_ConfigBool[configid_bool_interface_large_style]                             = config.ReadBool(  "Interface", "DisplaySizeLarge", false);
+    m_ConfigInt[configid_int_interface_overlay_current_id]                        = config.ReadInt(   "Interface", "OverlayCurrentID", 0);
+    m_ConfigInt[configid_int_interface_desktop_listing_style]                     = config.ReadInt(   "Interface", "DesktopButtonCyclingMode", desktop_listing_style_individual);
+    m_ConfigBool[configid_bool_interface_desktop_buttons_include_combined]        = config.ReadBool(  "Interface", "DesktopButtonIncludeAll", false);
+    m_ConfigInt[configid_int_interface_overlaybar_menu_bottom_aligned]            = config.ReadInt(   "Interface", "OverlayBarMenuBottomAligned", -1);
+    m_ConfigInt[configid_int_interface_background_color]           = ConfigReadHexColorString(config, "Interface", "EnvironmentBackgroundColor", "00000080");
+    m_ConfigInt[configid_int_interface_background_color_display_mode]             = config.ReadInt(   "Interface", "EnvironmentBackgroundColorDisplayMode", ui_bgcolor_dispmode_never);
+    m_ConfigBool[configid_bool_interface_dim_ui]                                  = config.ReadBool(  "Interface", "DimUI", false);
+    m_ConfigBool[configid_bool_interface_blank_space_drag_enabled]                = config.ReadBool(  "Interface", "BlankSpaceDragEnabled", true);
+    m_ConfigFloat[configid_float_interface_last_vr_ui_scale]                      = config.ReadInt(   "Interface", "LastVRUIScale", 100) / 100.0f;
+    m_ConfigFloat[configid_float_interface_desktop_ui_scale_override]             = config.ReadInt(   "Interface", "DesktopUIScaleOverride", 0) / 100.0f;
+    m_ConfigBool[configid_bool_interface_warning_compositor_res_hidden]           = config.ReadBool(  "Interface", "WarningCompositorResolutionHidden",   false);
+    m_ConfigBool[configid_bool_interface_warning_compositor_quality_hidden]       = config.ReadBool(  "Interface", "WarningCompositorQualityHidden",      false);
+    m_ConfigBool[configid_bool_interface_warning_process_elevation_hidden]        = config.ReadBool(  "Interface", "WarningProcessElevationHidden",       false);
+    m_ConfigBool[configid_bool_interface_warning_elevated_mode_hidden]            = config.ReadBool(  "Interface", "WarningElevatedModeHidden",           false);
+    m_ConfigBool[configid_bool_interface_warning_browser_missing_hidden]          = config.ReadBool(  "Interface", "WarningBrowserMissingHidden",         false);
+    m_ConfigBool[configid_bool_interface_warning_browser_version_mismatch_hidden] = config.ReadBool(  "Interface", "WarningBrowserVersionMismatchHidden", false);
+    m_ConfigBool[configid_bool_interface_warning_legacy_dashboard_hidden]         = config.ReadBool(  "Interface", "WarningLegacyDashboardHidden",        false);
+    m_ConfigBool[configid_bool_interface_warning_app_profile_active_hidden]       = config.ReadBool(  "Interface", "WarningAppProfileActiveHidden",       false);
+    m_ConfigBool[configid_bool_interface_window_settings_restore_state]           = config.ReadBool(  "Interface", "WindowSettingsRestoreState",   false);
+    m_ConfigBool[configid_bool_interface_window_properties_restore_state]         = config.ReadBool(  "Interface", "WindowPropertiesRestoreState", false);
+    m_ConfigBool[configid_bool_interface_window_keyboard_restore_state]           = config.ReadBool(  "Interface", "WindowKeyboardRestoreState",   true);
+    m_ConfigBool[configid_bool_interface_quick_start_hidden]                      = config.ReadBool(  "Interface", "QuickStartGuideHidden",        false);
+    m_ConfigInt[configid_int_interface_wmr_ignore_vscreens]                       = config.ReadInt(   "Interface", "WMRIgnoreVScreens", -1);
 
     OverlayManager::Get().SetCurrentOverlayID(m_ConfigInt[configid_int_interface_overlay_current_id]);
 
@@ -1409,6 +1406,36 @@ void ConfigManager::RemoveScaleFromTransform(Matrix4& transform, float* width)
     //Correct the width value so it gives the same visual result as before
     if (width != nullptr)
         *width *= scale_x;
+}
+
+int ConfigManager::ConfigReadHexColorString(const Ini& config, const char* section, const char* key, const char* default_value)
+{
+    std::string value_str = config.ReadString(section, key, default_value);
+
+    //Validate string pattern to the one we use, so stoul doesn't throw on invalid inputs
+    bool is_valid_hex = false;
+    if (value_str.length() == 8)
+    {
+        const std::string pattern_str = "0123456789abcdefABCDEF";
+        is_valid_hex = true;
+        for (const char c : value_str)
+        {
+            if (pattern_str.find(c) == std::string::npos)
+            {
+                is_valid_hex = false;
+                break;
+            }
+        }
+    }
+
+    if (!is_valid_hex)
+    {
+        value_str = default_value;
+        LOG_F(WARNING, "Config [%s] \"%s\" is not a valid hex color string, falling back to default value \"%s\"", section, key, default_value);
+    }
+
+    //This is for stuffing it into the int config, so we pretend it is one
+    return pun_cast<unsigned int, int>( std::stoul(value_str, nullptr, 16) );
 }
 
 #ifdef DPLUS_UI

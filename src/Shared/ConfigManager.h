@@ -443,6 +443,9 @@ class ConfigManager
         static bool IsUIAccessEnabled();
         static void RemoveScaleFromTransform(Matrix4& transform, float* width);
 
+        //Avoids parsing invalid strings and pun_casts into int, so specialized for our use
+        static int ConfigReadHexColorString(const Ini& config, const char* section, const char* key, const char* default_value);
+
     public:
         ConfigManager();
         static ConfigManager& Get();
