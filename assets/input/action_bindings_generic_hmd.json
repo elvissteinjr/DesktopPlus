@@ -6,7 +6,7 @@
       "/actions/hmd" : {
          "eyetracking": [
             {
-              "output": "/actions/default/in/EyeTracking",
+              "output": "/actions/hmd/in/EyeTracking",
               "path": "/user/head/eyetracking"
             }
           ]
