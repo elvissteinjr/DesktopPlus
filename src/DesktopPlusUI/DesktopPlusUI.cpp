@@ -789,7 +789,10 @@ void CreateRenderTarget(bool desktop_mode)
 void CleanupRenderTarget()
 {
     //Release so next submission of same size will gets detected as new texture
-    vr::VROverlayEx()->ReleaseSharedOverlayTexture(UIManager::Get()->GetOverlayHandleTexture());
+    if (vr::VROverlay() != nullptr)
+    {
+        vr::VROverlayEx()->ReleaseSharedOverlayTexture(UIManager::Get()->GetOverlayHandleTexture());
+    }
 
     g_desktopRenderTargetView.Reset();
     g_vrRenderTargetView.Reset();

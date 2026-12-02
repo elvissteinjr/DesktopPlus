@@ -1146,6 +1146,8 @@ void UIManager::OnExit()
     //Release any held down keys
     m_VRKeyboard.ResetState();
 
+    //The general D3D cleanup would also release this, but that's not a good idea if OpenVR is already shut down by then
+    vr::VROverlayEx()->ReleaseSharedOverlayTexture(m_OvrlHandleTexture);
     m_SharedTextureRef.Reset();
 
     WindowManager::Get().SetActive(false);
