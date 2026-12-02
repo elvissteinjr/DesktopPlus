@@ -482,6 +482,8 @@ vr::EVRInitError UIManager::InitOverlay()
 
     vr::VRApplications()->IdentifyApplication(::GetCurrentProcessId(), g_AppKeyUIApp);
 
+    ConfigManager::Get().InitConfigForHMD();
+
     vr::VROverlayError ovrl_error = vr::VROverlayError_None;
 
     if (!m_DesktopMode) //For desktop mode we only init OpenVR, but don't set up any overlays
@@ -633,7 +635,7 @@ vr::EVRInitError UIManager::InitOverlay()
     m_WindowPerformance.ResetCumulativeValues();
     m_WindowPerformance.RefreshTrackerBatteryList();
 
-    ConfigManager::Get().InitConfigForHMD();
+    UpdateAnyWarningDisplayedState();
 
     if ((ovrl_error == vr::VROverlayError_None))
         return vr::VRInitError_None;
@@ -1890,6 +1892,13 @@ void UIManager::UpdateAnyWarningDisplayedState()
         return;
     }
 
+    //Steam Frame positioning warning
+    if ( (!ConfigManager::GetValue(configid_bool_interface_warning_steam_frame_hidden)) && (ConfigManager::GetValue(configid_bool_state_misc_steam_frame_workarounds)) )
+    {
+        m_HasAnyWarning = true;
+        return;
+    }
+
     //Focused process elevation warning
     if (  (ConfigManager::GetValue(configid_bool_state_window_focused_process_elevated)) && (!ConfigManager::GetValue(configid_bool_state_misc_process_elevated)) && 
          (!ConfigManager::GetValue(configid_bool_state_misc_elevated_mode_active))       && (!ConfigManager::GetValue(configid_bool_state_misc_uiaccess_enabled)) )
@@ -2077,7 +2086,7 @@ void UIManager::PositionOverlay()
         vr::VROverlayHandle_t handle_gamepad_ui = vr::k_ulOverlayHandleInvalid;
         vr::VROverlay()->FindOverlay("valve.steam.gamepadui.bar", &handle_gamepad_ui);
 
-        const bool is_legacy_dashboard_active = (handle_gamepad_ui == vr::k_ulOverlayHandleInvalid);
+        const bool is_legacy_dashboard_active = ((handle_gamepad_ui == vr::k_ulOverlayHandleInvalid) && (!ConfigManager::GetValue(configid_bool_state_misc_steam_frame_workarounds)));
 
         if (m_LegacyDashboardActive != is_legacy_dashboard_active)
         {
@@ -2188,6 +2197,7 @@ void UIManager::PositionOverlay()
 
             //Check for GamepadUI as well if it exists
             //Though SystemUI appears to not be returned as hovered in some cases anymore (Overlay Bar position was adjusted for this for the legacy dashboard)
+            //None of this works on Steam Frame as dashboard and drag handle only exists on the device, but we also can't get in the way there to begin with
             if (handle_gamepad_ui != vr::k_ulOverlayHandleInvalid)
             {
                 is_systemui_hovered = (is_systemui_hovered || ConfigManager::Get().IsLaserPointerTargetOverlay(handle_gamepad_ui));

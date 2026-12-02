@@ -458,6 +458,7 @@ bool ConfigManager::LoadConfigFromFile()
     m_ConfigBool[configid_bool_interface_warning_browser_missing_hidden]          = config.ReadBool(  "Interface", "WarningBrowserMissingHidden",         false);
     m_ConfigBool[configid_bool_interface_warning_browser_version_mismatch_hidden] = config.ReadBool(  "Interface", "WarningBrowserVersionMismatchHidden", false);
     m_ConfigBool[configid_bool_interface_warning_legacy_dashboard_hidden]         = config.ReadBool(  "Interface", "WarningLegacyDashboardHidden",        false);
+    m_ConfigBool[configid_bool_interface_warning_steam_frame_hidden]              = config.ReadBool(  "Interface", "WarningSteamFrameHidden",             false);
     m_ConfigBool[configid_bool_interface_warning_app_profile_active_hidden]       = config.ReadBool(  "Interface", "WarningAppProfileActiveHidden",       false);
     m_ConfigBool[configid_bool_interface_window_settings_restore_state]           = config.ReadBool(  "Interface", "WindowSettingsRestoreState",   false);
     m_ConfigBool[configid_bool_interface_window_properties_restore_state]         = config.ReadBool(  "Interface", "WindowPropertiesRestoreState", false);
@@ -1475,6 +1476,7 @@ void ConfigManager::SaveConfigToFile()
     config.WriteBool("Interface", "WarningBrowserMissingHidden",           m_ConfigBool[configid_bool_interface_warning_browser_missing_hidden]);
     config.WriteBool("Interface", "WarningBrowserVersionMismatchHidden",   m_ConfigBool[configid_bool_interface_warning_browser_version_mismatch_hidden]);
     config.WriteBool("Interface", "WarningLegacyDashboardHidden",          m_ConfigBool[configid_bool_interface_warning_legacy_dashboard_hidden]);
+    config.WriteBool("Interface", "WarningSteamFramePositioningHidden",    m_ConfigBool[configid_bool_interface_warning_steam_frame_hidden]);
     config.WriteBool("Interface", "WarningAppProfileActiveHidden",         m_ConfigBool[configid_bool_interface_warning_app_profile_active_hidden]);
     config.WriteBool("Interface", "WindowSettingsRestoreState",            m_ConfigBool[configid_bool_interface_window_settings_restore_state]);
     config.WriteBool("Interface", "WindowPropertiesRestoreState",          m_ConfigBool[configid_bool_interface_window_properties_restore_state]);
@@ -1961,7 +1963,7 @@ void ConfigManager::InitConfigForHMD()
     char buffer[vr::k_unMaxPropertyStringSize];
     vr::VRSystem()->GetStringTrackedDeviceProperty(vr::k_unTrackedDeviceIndex_Hmd, vr::Prop_TrackingSystemName_String, buffer, vr::k_unMaxPropertyStringSize);
 
-    bool is_wmr_system = (strcmp(buffer, "holographic") == 0);
+    const bool is_wmr_system = (strcmp(buffer, "holographic") == 0);
 
     if (is_wmr_system) //Is WMR, enable settings by default
     {
@@ -1975,12 +1977,19 @@ void ConfigManager::InitConfigForHMD()
         wmr_ignore_vscreens = -1;
     }
 
+    //Check if HMD is Steam Frame and set Frame-specific defaults and state values
+    vr::VRSystem()->GetStringTrackedDeviceProperty(vr::k_unTrackedDeviceIndex_Hmd, vr::Prop_ControllerType_String, buffer, vr::k_unMaxPropertyStringSize);
+    const bool is_steam_frame = (strcmp(buffer, "frame_hmd") == 0);
+
+    //This enables some workarounds, like handling the fact the dashboard doesn't really exist in the playspace on PC
+    //there might be other HMDs in the future behaving like this, but for now it's Frame-specific
+    m_ConfigBool[configid_bool_state_misc_steam_frame_workarounds] = is_steam_frame;
+
     #ifdef DPLUS_UI
     //Steam Frame: Default to bottom-aligned Overlay Bar menus to avoid always-on-top dashboard from covering them
     if (m_ConfigInt[configid_int_interface_overlaybar_menu_bottom_aligned] == -1)
     {
-        vr::VRSystem()->GetStringTrackedDeviceProperty(vr::k_unTrackedDeviceIndex_Hmd, vr::Prop_ControllerType_String, buffer, vr::k_unMaxPropertyStringSize);
-        UIManager::Get()->GetOverlayBarWindow().SetMenuBottomAligned((strcmp(buffer, "frame_hmd") == 0));
+        UIManager::Get()->GetOverlayBarWindow().SetMenuBottomAligned(is_steam_frame);
     }
     #endif
 }

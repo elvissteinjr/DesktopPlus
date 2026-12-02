@@ -295,6 +295,13 @@ compatible, internal changes in SteamVR rendered some positioning features infea
 Positioning for dashboard origin overlays will be impacted as described in the message. Everything else will still work as usual.
 
 
+"The Steam Frame displays its own on-device dashboard on top of everything when streaming. Dashboard origin overlays are not
+able to update their position outside of the Desktop+ dashboard tab.":
+-
+This message appears when using a Steam Frame HMD. It's merely a note of feature limitations when using Desktop+ with the Steam
+Frame, not a warning.
+
+
 License
 -------
 Desktop+ is licensed under the GPL 3.0.

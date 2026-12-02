@@ -29,6 +29,20 @@ OverlayDragger::OverlayDragger() :
     m_DashboardMatLast.zero();
 }
 
+vr::VROverlayHandle_t OverlayDragger::GetGamepadUIOverlayHandle()
+{
+    vr::VROverlayHandle_t handle_gamepad_ui = vr::k_ulOverlayHandleInvalid;
+    vr::VROverlay()->FindOverlay("valve.steam.gamepadui.bar", &handle_gamepad_ui);
+
+    //Steam Frame: The overlay exists, but is never shown or positioned on the PC side (dashboard rendered on-device instead). Not useful, so pretend it's not there
+    if ((handle_gamepad_ui != vr::k_ulOverlayHandleInvalid) && (ConfigManager::GetValue(configid_bool_state_misc_steam_frame_workarounds)) && (!vr::VROverlay()->IsOverlayVisible(handle_gamepad_ui)))
+    {
+        handle_gamepad_ui = vr::k_ulOverlayHandleInvalid;
+    }
+
+    return handle_gamepad_ui;
+}
+
 void OverlayDragger::DragStartBase(bool is_gesture_drag)
 {
     if ( (IsDragActive()) || (IsDragGestureActive()) )
@@ -288,9 +302,8 @@ Matrix4 OverlayDragger::GetBaseOffsetMatrix(OverlayOrigin overlay_origin, const 
         }
         case ovrl_origin_dashboard:
         {
-            //Adjust behavior if GamepadUI (SteamVR 2 dashboard) exists
-            vr::VROverlayHandle_t handle_gamepad_ui = vr::k_ulOverlayHandleInvalid;
-            vr::VROverlay()->FindOverlay("valve.steam.gamepadui.bar", &handle_gamepad_ui);
+            //Adjust behavior if GamepadUI (SteamVR 2 dashboard) is available
+            const vr::VROverlayHandle_t handle_gamepad_ui = GetGamepadUIOverlayHandle();
 
             //Update dashboard transform if it's visible or we never set the dashboard matrix before (IsDashboardVisible() can return false while visible)
             if ( (vr::VROverlay()->IsDashboardVisible()) || (m_DashboardMatLast.isZero()) )
@@ -319,7 +332,7 @@ Matrix4 OverlayDragger::GetBaseOffsetMatrix(OverlayOrigin overlay_origin, const 
                 }
                 else
                 {
-                    //Legacy dashboard is active... which is less than ideal
+                    //Legacy dashboard is active (or active workarounds denied us a GamepadUI handle)... which is less than ideal
                     //That dashboard lives on the systemui overlay which used to be okay, 
                     //but nowadays taking coordinates from it gives transforms for docking elements which may or may not currently be in the dashboard
                     //We do want to support operation on it still to some degree, so we take the seemingly only stable reference that's left: Our own dashboard tab

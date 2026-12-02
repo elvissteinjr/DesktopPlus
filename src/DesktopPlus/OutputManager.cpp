@@ -668,10 +668,11 @@ std::tuple<vr::EVRInitError, vr::EVROverlayError, bool> OutputManager::InitOverl
 
             //ResetOverlays() is called later
 
-            //Use different icon if GamepadUI (SteamVR 2 dashboard) exists
+            //Use different icon if GamepadUI (SteamVR 2 dashboard) 
             vr::VROverlayHandle_t handle_gamepad_ui = vr::k_ulOverlayHandleInvalid;
             vr::VROverlay()->FindOverlay("valve.steam.gamepadui.bar", &handle_gamepad_ui);
-            const char* icon_file = (handle_gamepad_ui != vr::k_ulOverlayHandleInvalid) ? "images/icon_dashboard_gamepadui.png" : "images/icon_dashboard.png";
+            const bool is_legacy_dashboard_active = ((handle_gamepad_ui == vr::k_ulOverlayHandleInvalid) && (!ConfigManager::GetValue(configid_bool_state_misc_steam_frame_workarounds)));
+            const char* icon_file = (is_legacy_dashboard_active) ? "images/icon_dashboard_gamepadui.png" : "images/icon_dashboard.png";
 
             vr::VROverlay()->SetOverlayFromFile(m_OvrlHandleIcon, (ConfigManager::Get().GetApplicationPath() + icon_file).c_str());
         }
@@ -8053,11 +8054,8 @@ bool OutputManager::HasDashboardMoved()
     }
     else
     {
-        vr::VROverlayHandle_t handle_gamepad_ui = vr::k_ulOverlayHandleInvalid;
-        vr::VROverlay()->FindOverlay("valve.steam.gamepadui.bar", &handle_gamepad_ui);
-
         //Use GamepadUI as a reference. Legacy dashboard can't be reliably checked like this anymore and is unsupported beyond our own dashboard tab
-        vr::VROverlayHandle_t handle_dashboard = handle_gamepad_ui;
+        vr::VROverlayHandle_t handle_dashboard = m_OverlayDragger.GetGamepadUIOverlayHandle();
 
         if (handle_dashboard != vr::k_ulOverlayHandleInvalid)
         {

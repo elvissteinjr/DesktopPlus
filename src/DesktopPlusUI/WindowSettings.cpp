@@ -545,6 +545,31 @@ void WindowSettings::UpdateWarnings()
         }
     }
 
+    //Steam Frame-specific behavior "warning"
+    {
+        bool& hide_steam_frame_warning = ConfigManager::GetRef(configid_bool_interface_warning_steam_frame_hidden);
+
+        if ( (!hide_steam_frame_warning) && (ConfigManager::GetValue(configid_bool_state_misc_steam_frame_workarounds)) )
+        {
+            SelectableWarning("##WarningSteamFrame", "DontShowAgain8", TranslationManager::GetString(tstr_SettingsWarningSteamFrame), false, &Style_ImGuiCol_TextNotification);
+
+            ImGui::PushStyleVar(ImGuiStyleVar_Alpha, popup_alpha);
+            if (ImGui::BeginPopup("DontShowAgain8", ImGuiWindowFlags_NoMove))
+            {
+                if (ImGui::Selectable(TranslationManager::GetString(tstr_SettingsWarningMenuDontShowAgain)))
+                {
+                    hide_steam_frame_warning = true;
+                }
+                ImGui::EndPopup();
+
+                popup_visible = true;
+            }
+            ImGui::PopStyleVar();
+
+            warning_displayed = true;
+        }
+    }
+
     //Focused process elevation warning
     {
         if (  (ConfigManager::GetValue(configid_bool_state_window_focused_process_elevated)) && (!ConfigManager::GetValue(configid_bool_state_misc_process_elevated)) && 
@@ -2194,6 +2219,8 @@ void WindowSettings::UpdatePageMainCatMisc()
             warning_hidden_count++;
         if (ConfigManager::GetValue(configid_bool_interface_warning_legacy_dashboard_hidden))
             warning_hidden_count++;
+        if (ConfigManager::GetValue(configid_bool_interface_warning_steam_frame_hidden))
+            warning_hidden_count++;
 
         ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted(TranslationManager::GetString(tstr_SettingsWarningsHidden));
@@ -2211,6 +2238,7 @@ void WindowSettings::UpdatePageMainCatMisc()
             ConfigManager::SetValue(configid_bool_interface_warning_browser_missing_hidden,          false);
             ConfigManager::SetValue(configid_bool_interface_warning_browser_version_mismatch_hidden, false);
             ConfigManager::SetValue(configid_bool_interface_warning_legacy_dashboard_hidden,         false);
+            ConfigManager::SetValue(configid_bool_interface_warning_steam_frame_hidden,              false);
 
             UIManager::Get()->UpdateAnyWarningDisplayedState();
         }

@@ -61,6 +61,7 @@ enum ConfigID_Bool
     configid_bool_interface_warning_browser_missing_hidden,
     configid_bool_interface_warning_browser_version_mismatch_hidden,
     configid_bool_interface_warning_legacy_dashboard_hidden,
+    configid_bool_interface_warning_steam_frame_hidden,
     configid_bool_interface_warning_app_profile_active_hidden,
     configid_bool_interface_window_settings_restore_state,
     configid_bool_interface_window_properties_restore_state,
@@ -137,6 +138,7 @@ enum ConfigID_Bool
     configid_bool_state_misc_process_started_by_steam,
     configid_bool_state_misc_uiaccess_enabled,
     configid_bool_state_misc_config_migrated,                 //True if the config was migrated in the current session
+    configid_bool_state_misc_steam_frame_workarounds,         //True when a Steam Frame HMD was detected on launch, where the GamepadUI overlay can't be used for positioning
     configid_bool_MAX
 };
 
@@ -493,7 +495,7 @@ class ConfigManager
         ConfigHotkeyList& GetHotkeys();
         const ConfigHotkeyList& GetHotkeys() const;
 
-        void InitConfigForHMD();        //Setup WMR-specific default values if needed
+        void InitConfigForHMD();        //Setup HMD-specific default values and state
         void ApplyGPUPrioritySetting();
         void ResetConfigStateValues();  //Reset all configid_*_state_* settings. Used when restarting a Desktop+ process
 

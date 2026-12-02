@@ -41,6 +41,7 @@ class OverlayDragger
 
     public:
         OverlayDragger();
+        static vr::VROverlayHandle_t GetGamepadUIOverlayHandle();   //Returns the current GamepadUI overlay handle if it exists, unless active workarounds make it a bad idea
 
         Matrix4 GetBaseOffsetMatrix();
         Matrix4 GetBaseOffsetMatrix(OverlayOrigin overlay_origin);  //Not recommended to use with origins that have config values
