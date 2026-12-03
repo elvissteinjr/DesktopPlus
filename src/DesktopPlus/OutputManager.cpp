@@ -3299,15 +3299,16 @@ void OutputManager::ConvertOUtoSBS(Overlay& overlay, OUtoSBSConverter& converter
 {
     //Convert()'s arguments are almost all stuff from OutputManager, so we take this roundabout way of calling it
     const DPRect& crop_rect = overlay.GetValidatedCropRect();
+    const bool is_hdr_tex = ((m_OutputHDRAvailable) && (ConfigManager::GetValue(configid_bool_performance_hdr_mirroring)));
 
     HRESULT hr = converter.Convert(m_Device.Get(), m_DeviceContext.Get(), m_MultiGPUTargetDevice.Get(), m_MultiGPUTargetDeviceContext.Get(), GetOverlayTexture(),
-                                   m_DDPDesktopWidth, m_DDPDesktopHeight, crop_rect.GetTL().x, crop_rect.GetTL().y, crop_rect.GetWidth(), crop_rect.GetHeight());
+                                   m_DDPDesktopWidth, m_DDPDesktopHeight, crop_rect.GetTL().x, crop_rect.GetTL().y, crop_rect.GetWidth(), crop_rect.GetHeight(), is_hdr_tex);
 
     if (hr == S_OK)
     {
         vr::Texture_t vrtex = {};
         vrtex.eType       = vr::TextureType_DirectX;
-        vrtex.eColorSpace = vr::ColorSpace_Gamma;
+        vrtex.eColorSpace = (is_hdr_tex) ? vr::ColorSpace_Linear : vr::ColorSpace_Gamma;
         vrtex.handle      = converter.GetTexture(); //OUtoSBSConverter takes care of multi-gpu support automatically, so no further processing needed
 
         vr::VROverlayEx()->SetOverlayTextureEx(overlay.GetHandle(), &vrtex, converter.GetTextureSizeSBS());
@@ -3322,15 +3323,16 @@ void OutputManager::CopyToDesktopDuplicationExtraTexture(Overlay& overlay, OUtoS
 {
     //Same as ConvertOUtoSBS()
     const DPRect& crop_rect = overlay.GetValidatedCropRect();
+    const bool is_hdr_tex = ((m_OutputHDRAvailable) && (ConfigManager::GetValue(configid_bool_performance_hdr_mirroring)));
 
     HRESULT hr = converter.CopyCrop(m_Device.Get(), m_DeviceContext.Get(), m_MultiGPUTargetDevice.Get(), m_MultiGPUTargetDeviceContext.Get(), GetOverlayTexture(),
-                                    m_DDPDesktopWidth, m_DDPDesktopHeight, crop_rect.GetTL().x, crop_rect.GetTL().y, crop_rect.GetWidth(), crop_rect.GetHeight());
+                                    m_DDPDesktopWidth, m_DDPDesktopHeight, crop_rect.GetTL().x, crop_rect.GetTL().y, crop_rect.GetWidth(), crop_rect.GetHeight(), is_hdr_tex);
 
     if (hr == S_OK)
     {
         vr::Texture_t vrtex = {};
         vrtex.eType       = vr::TextureType_DirectX;
-        vrtex.eColorSpace = vr::ColorSpace_Gamma;
+        vrtex.eColorSpace = (is_hdr_tex) ? vr::ColorSpace_Linear : vr::ColorSpace_Gamma;
         vrtex.handle      = converter.GetTexture(); //OUtoSBSConverter takes care of multi-gpu support automatically, so no further processing needed
 
         vr::VROverlayEx()->SetOverlayTextureEx(overlay.GetHandle(), &vrtex, converter.GetTextureSizeSBS());

@@ -9,18 +9,19 @@ ID3D11Texture2D* OUtoSBSConverter::GetTexture() const
 
 Vector2Int OUtoSBSConverter::GetTextureSizeSBS() const
 {
-    return m_TextSizeSBS;
+    return m_TexSizeSBS;
 }
 
 HRESULT OUtoSBSConverter::Convert(ID3D11Device* device, ID3D11DeviceContext* device_context, ID3D11Device* multi_gpu_device, ID3D11DeviceContext* multi_gpu_device_context, 
-                                  ID3D11Texture2D* tex_source, int tex_source_width, int tex_source_height, int crop_x, int crop_y, int crop_width, int crop_height)
+                                  ID3D11Texture2D* tex_source, int tex_source_width, int tex_source_height, int crop_x, int crop_y, int crop_width, int crop_height, bool is_tex_hdr)
 {
     Vector2Int sbs_size(crop_width * 2, crop_height / 2);
 
-    //Resource setup on first time or when dimensions changed
-    if ( (m_TexSBS == nullptr) || (sbs_size != m_TextSizeSBS) )
+    //Resource setup on first time or when dimensions/HDR state changed
+    if ( (m_TexSBS == nullptr) || (sbs_size != m_TexSizeSBS) || (is_tex_hdr != m_IsTexHDR) )
     {
-        m_TextSizeSBS = sbs_size;
+        m_TexSizeSBS = sbs_size;
+        m_IsTexHDR = is_tex_hdr;
 
         //Delete old resources if they exist
         CleanRefs();
@@ -32,8 +33,8 @@ HRESULT OUtoSBSConverter::Convert(ID3D11Device* device, ID3D11DeviceContext* dev
         //Create texture
         D3D11_TEXTURE2D_DESC TexD;
         RtlZeroMemory(&TexD, sizeof(D3D11_TEXTURE2D_DESC));
-        TexD.Width  = m_TextSizeSBS.x;
-        TexD.Height = m_TextSizeSBS.y;
+        TexD.Width  = m_TexSizeSBS.x;
+        TexD.Height = m_TexSizeSBS.y;
         TexD.MipLevels = 1;
         TexD.ArraySize = 1;
         TexD.Format = tex_source_desc.Format;
@@ -80,14 +81,14 @@ HRESULT OUtoSBSConverter::Convert(ID3D11Device* device, ID3D11DeviceContext* dev
     source_region.left   = clamp(crop_x, 0, tex_source_width);
     source_region.right  = clamp(crop_x + crop_width, 0, tex_source_width);
     source_region.top    = clamp(crop_y, 0, tex_source_height);
-    source_region.bottom = clamp(crop_y + m_TextSizeSBS.y, 0, tex_source_height);
+    source_region.bottom = clamp(crop_y + m_TexSizeSBS.y, 0, tex_source_height);
     source_region.front  = 0;
     source_region.back   = 1;
 
     device_context->CopySubresourceRegion(m_TexSBS.Get(), 0, 0, 0, 0, tex_source, 0, &source_region);          //Top -> Left
 
     source_region.top    = source_region.bottom;
-    source_region.bottom = clamp((int)source_region.top + m_TextSizeSBS.y, 0, tex_source_height);
+    source_region.bottom = clamp((int)source_region.top + m_TexSizeSBS.y, 0, tex_source_height);
 
     device_context->CopySubresourceRegion(m_TexSBS.Get(), 0, crop_width, 0, 0, tex_source, 0, &source_region); //Bottom -> Right
 
@@ -111,7 +112,7 @@ HRESULT OUtoSBSConverter::Convert(ID3D11Device* device, ID3D11DeviceContext* dev
         if (FAILED(hr))
             return hr;
 
-        memcpy(mapped_resource_target.pData, mapped_resource_staging.pData, (size_t)m_TextSizeSBS.y * mapped_resource_staging.RowPitch);
+        memcpy(mapped_resource_target.pData, mapped_resource_staging.pData, (size_t)m_TexSizeSBS.y * mapped_resource_staging.RowPitch);
 
         device_context->Unmap(m_MultiGPUTexSBSStaging.Get(), 0);
         multi_gpu_device_context->Unmap(m_MultiGPUTexSBSTarget.Get(), 0);
@@ -121,17 +122,18 @@ HRESULT OUtoSBSConverter::Convert(ID3D11Device* device, ID3D11DeviceContext* dev
 }
 
 HRESULT OUtoSBSConverter::CopyCrop(ID3D11Device* device, ID3D11DeviceContext* device_context, ID3D11Device* multi_gpu_device, ID3D11DeviceContext* multi_gpu_device_context,
-                                   ID3D11Texture2D* tex_source, int tex_source_width, int tex_source_height, int crop_x, int crop_y, int crop_width, int crop_height)
+                                   ID3D11Texture2D* tex_source, int tex_source_width, int tex_source_height, int crop_x, int crop_y, int crop_width, int crop_height, bool is_tex_hdr)
 {
     if ((crop_width <= 0) || (crop_height <= 0))
         return E_INVALIDARG;
 
     Vector2Int crop_size(crop_width, crop_height);
 
-    //Resource setup on first time or when dimensions changed
-    if ((m_TexSBS == nullptr) || (crop_size != m_TextSizeSBS))
+    //Resource setup on first time or when dimensions/HDR state changed
+    if ((m_TexSBS == nullptr) || (crop_size != m_TexSizeSBS) || (is_tex_hdr != m_IsTexHDR))
     {
-        m_TextSizeSBS = crop_size;
+        m_TexSizeSBS = crop_size;
+        m_IsTexHDR = is_tex_hdr;
 
         //Delete old resources if they exist
         CleanRefs();
@@ -143,8 +145,8 @@ HRESULT OUtoSBSConverter::CopyCrop(ID3D11Device* device, ID3D11DeviceContext* de
         //Create texture
         D3D11_TEXTURE2D_DESC TexD;
         RtlZeroMemory(&TexD, sizeof(D3D11_TEXTURE2D_DESC));
-        TexD.Width  = m_TextSizeSBS.x;
-        TexD.Height = m_TextSizeSBS.y;
+        TexD.Width  = m_TexSizeSBS.x;
+        TexD.Height = m_TexSizeSBS.y;
         TexD.MipLevels = 1;
         TexD.ArraySize = 1;
         TexD.Format = tex_source_desc.Format;
@@ -217,7 +219,7 @@ HRESULT OUtoSBSConverter::CopyCrop(ID3D11Device* device, ID3D11DeviceContext* de
         if (FAILED(hr))
             return hr;
 
-        memcpy(mapped_resource_target.pData, mapped_resource_staging.pData, (size_t)m_TextSizeSBS.y * mapped_resource_staging.RowPitch);
+        memcpy(mapped_resource_target.pData, mapped_resource_staging.pData, (size_t)m_TexSizeSBS.y * mapped_resource_staging.RowPitch);
 
         device_context->Unmap(m_MultiGPUTexSBSStaging.Get(), 0);
         multi_gpu_device_context->Unmap(m_MultiGPUTexSBSTarget.Get(), 0);
