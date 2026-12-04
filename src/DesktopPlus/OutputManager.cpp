@@ -1615,8 +1615,18 @@ bool OutputManager::HandleIPCMessage(const MSG& msg)
                     }
                     case configid_bool_performance_hdr_mirroring:
                     {
-                        reset_mirroring = true;
                         DPWinRT_SetHDREnabled(msg.lParam);
+
+                        //Adjust for white-level on each overlay
+                        unsigned int current_overlay_old = OverlayManager::Get().GetCurrentOverlayID();
+                        for (unsigned int i = 0; i < OverlayManager::Get().GetOverlayCount(); ++i)
+                        {
+                            OverlayManager::Get().SetCurrentOverlayID(i);
+                            ApplySettingExtraBrightness();
+                        }
+                        OverlayManager::Get().SetCurrentOverlayID(current_overlay_old);
+
+                        reset_mirroring = true;
                         break;
                     }
                     case configid_bool_performance_alternative_cursor_rendering:
