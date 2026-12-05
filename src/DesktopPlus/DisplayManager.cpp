@@ -19,40 +19,46 @@ void DDPDisplayManager::InitD3D(const DDPDxResources& Data)
 //
 // Process a given frame and its metadata (if needed)
 //
-DDPDuplReturn DDPDisplayManager::ProcessFrame(const DDPFrameData& Data, _Inout_ ID3D11Texture2D* SharedSurf, INT OffsetX, INT OffsetY, const DXGI_OUTPUT_DESC& DeskDesc, DPRect& DirtyRectTotal)
+DDPDuplReturn DDPDisplayManager::ProcessFrame(const DDPFrameData& Data, _Inout_ ID3D11Texture2D* SharedSurf, INT OffsetX, INT OffsetY, const DXGI_OUTPUT_DESC& DeskDesc, _Inout_ DPRect& DirtyRectTotal)
 {
     DDPDuplReturn Ret = ddp_dupl_return_success;
 
     //Full frame forced, do a simple dirty copy covering everything
     if (Data.IsForcedFullFrame)
     {
-        D3D11_TEXTURE2D_DESC FrameDesc;
-        Data.Frame->GetDesc(&FrameDesc);
-
-        RECT full_rect = { 0, 0, static_cast<LONG>(FrameDesc.Width), static_cast<LONG>(FrameDesc.Height) };
-
-        return CopyDirty(Data.Frame.Get(), SharedSurf, &full_rect, 1, OffsetX, OffsetY, DeskDesc, DirtyRectTotal);
-    }
-
-    // Process dirties and moves
-    if (Data.FrameInfo.TotalMetadataBufferSize)
-    {
-        D3D11_TEXTURE2D_DESC Desc;
-        Data.Frame->GetDesc(&Desc);
-
-        if (Data.MoveCount)
+        //A frame with TotalMetadataBufferSize 0 has no updated desktop image
+        if (Data.FrameInfo.TotalMetadataBufferSize)
         {
-            Ret = CopyMove(SharedSurf, reinterpret_cast<DXGI_OUTDUPL_MOVE_RECT*>(Data.MetaDataBuffer->data()), Data.MoveCount, OffsetX, OffsetY, DeskDesc, Desc.Width, Desc.Height, DirtyRectTotal);
-            if (Ret != ddp_dupl_return_success)
-            {
-                return Ret;
-            }
+            D3D11_TEXTURE2D_DESC FrameDesc;
+            Data.Frame->GetDesc(&FrameDesc);
+
+            RECT full_rect = { 0, 0, static_cast<LONG>(FrameDesc.Width), static_cast<LONG>(FrameDesc.Height) };
+
+            return CopyDirty(Data.Frame.Get(), SharedSurf, &full_rect, 1, OffsetX, OffsetY, DeskDesc, DirtyRectTotal);
         }
-
-        if (Data.DirtyCount)
+    }
+    else
+    {
+        // Process dirties and moves
+        if (Data.FrameInfo.TotalMetadataBufferSize)
         {
-            Ret = CopyDirty(Data.Frame.Get(), SharedSurf, reinterpret_cast<RECT*>(Data.MetaDataBuffer->data() + (Data.MoveCount * sizeof(DXGI_OUTDUPL_MOVE_RECT))), Data.DirtyCount, OffsetX, OffsetY, DeskDesc, 
-                            DirtyRectTotal);
+            D3D11_TEXTURE2D_DESC Desc;
+            Data.Frame->GetDesc(&Desc);
+
+            if (Data.MoveCount)
+            {
+                Ret = CopyMove(SharedSurf, reinterpret_cast<DXGI_OUTDUPL_MOVE_RECT*>(Data.MetaDataBuffer->data()), Data.MoveCount, OffsetX, OffsetY, DeskDesc, Desc.Width, Desc.Height, DirtyRectTotal);
+                if (Ret != ddp_dupl_return_success)
+                {
+                    return Ret;
+                }
+            }
+
+            if (Data.DirtyCount)
+            {
+                Ret = CopyDirty(Data.Frame.Get(), SharedSurf, reinterpret_cast<RECT*>(Data.MetaDataBuffer->data() + (Data.MoveCount * sizeof(DXGI_OUTDUPL_MOVE_RECT))), Data.DirtyCount, OffsetX, OffsetY, DeskDesc, 
+                                DirtyRectTotal);
+            }
         }
     }
 
