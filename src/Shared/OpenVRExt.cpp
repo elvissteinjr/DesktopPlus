@@ -244,7 +244,9 @@ namespace vr
             {
                 //Release shared texture handle if SetOverlayTexture will invalidate it
                 SharedOverlayTexture& shared_tex = it->second;
-                shared_texture_invalidated = (texture_size != shared_tex.TextureSize);
+
+                //Consider invalidated if size changed or we never got the SRV before (can happen when GetOverlayTextureExInternal() fails)
+                shared_texture_invalidated = ((texture_size != shared_tex.TextureSize) || (shared_tex.ShaderResourceView == nullptr));
 
                 if ((shared_texture_invalidated) && (shared_tex.ShaderResourceView != nullptr))
                 {
