@@ -55,7 +55,6 @@ enum ConfigID_Bool
     configid_bool_interface_blank_space_drag_enabled,
     configid_bool_interface_desktop_buttons_include_combined,
     configid_bool_interface_warning_compositor_res_hidden,
-    configid_bool_interface_warning_compositor_quality_hidden,
     configid_bool_interface_warning_process_elevation_hidden,
     configid_bool_interface_warning_elevated_mode_hidden,
     configid_bool_interface_warning_browser_missing_hidden,

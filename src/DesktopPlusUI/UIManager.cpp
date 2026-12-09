@@ -278,7 +278,6 @@ UIManager::UIManager(bool desktop_mode, bool keyboard_editor_mode) :
     m_FontCompact(nullptr),
     m_FontLarge(nullptr),
     m_LowCompositorRes(false),
-    m_LowCompositorQuality(false),
     m_LegacyDashboardActive(false),
     m_HasAnyWarning(false),
     m_OverlayErrorLast(vr::VROverlayError_None),
@@ -626,7 +625,6 @@ vr::EVRInitError UIManager::InitOverlay()
     m_LowCompositorRes = (vr::VRSettings()->GetFloat("GpuSpeed", "gpuSpeedRenderTargetScale") < 1.0f);
 
     UpdateDesktopOverlayPixelSize();
-    UpdateCompositorRenderQualityLow();
 
     m_WindowSettings.ApplyCurrentOverlayState();
     m_WindowOverlayProperties.ApplyCurrentOverlayState();
@@ -1810,22 +1808,6 @@ bool UIManager::IsCompositorResolutionLow() const
     return m_LowCompositorRes;
 }
 
-bool UIManager::IsCompositorRenderQualityLow() const
-{
-    return m_LowCompositorQuality;
-}
-
-void UIManager::UpdateCompositorRenderQualityLow()
-{
-    if (!m_OpenVRLoaded)
-        return;
-
-    int compositor_quality = vr::VRSettings()->GetInt32("steamvr", "overlayRenderQuality_2");
-    m_LowCompositorQuality = ((compositor_quality > 0) && (compositor_quality < 3)); //0 is Auto (not sure if the result of that is accessible), 3 is High
-
-    UpdateAnyWarningDisplayedState();
-}
-
 bool UIManager::IsLegacyDashboardActive() const
 {
     return m_LegacyDashboardActive;
@@ -1845,13 +1827,6 @@ void UIManager::UpdateAnyWarningDisplayedState()
 
     //Compositor resolution warning
     if ( (!ConfigManager::GetValue(configid_bool_interface_warning_compositor_res_hidden)) && (m_LowCompositorRes) )
-    {
-        m_HasAnyWarning = true;
-        return;
-    }
-
-    //Compositor quality warning
-    if ( (!ConfigManager::GetValue(configid_bool_interface_warning_compositor_quality_hidden)) && (m_LowCompositorQuality) )
     {
         m_HasAnyWarning = true;
         return;

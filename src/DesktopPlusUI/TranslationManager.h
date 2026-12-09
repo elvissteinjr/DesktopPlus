@@ -24,7 +24,6 @@ enum TRMGRStrID
     tstr_SettingsCatTroubleshooting,
     tstr_SettingsWarningPrefix,
     tstr_SettingsWarningCompositorResolution,
-    tstr_SettingsWarningCompositorQuality,
     tstr_SettingsWarningProcessElevated,
     tstr_SettingsWarningElevatedMode,
     tstr_SettingsWarningElevatedProcessFocus,

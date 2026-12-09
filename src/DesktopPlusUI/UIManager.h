@@ -133,7 +133,6 @@ class UIManager
         ImFont* m_FontLarge;          //Only loaded when the UI scale is set to large
 
         bool m_LowCompositorRes;      //Set when compositor's resolution is set below 100% during init. The user is warned about this as it affects overlay rendering
-        bool m_LowCompositorQuality;  //Set when the compositor's quality setting is set to something other than High or Auto
         bool m_LegacyDashboardActive; //Set when the legacy dashboard is active. Only used to display warning, other code checks dashboard presence on its own
         bool m_HasAnyWarning;         //Set when there's any warning (by calling UpdateWarningState)
         vr::EVROverlayError m_OverlayErrorLast; //Last encountered error when adding an overlay (usually just overlay limit exceeded)
@@ -222,7 +221,7 @@ class UIManager
         IdleState& GetIdleState();
         DPRect CalcRectForActiveTexspace();
 
-        //This can be called by functions knowingly making changes which will cause visible layout re-alignment due to ImGui's nature of intermediate UI
+        //This can be called by functions knowingly making changes which will cause visible layout re-alignment due to ImGui's nature of immediate UI
         //This will cause 2 extra frames to be calculated but thrown away instantly to be more pleasing to the eye. In rare cases more are needed and can be specified instead
         void RepeatFrame(int extra_frame_count = 2); 
         bool GetRepeatFrame() const;
@@ -252,8 +251,6 @@ class UIManager
         void UpdateOverlayDimming();
 
         bool IsCompositorResolutionLow() const;
-        bool IsCompositorRenderQualityLow() const;
-        void UpdateCompositorRenderQualityLow();
         bool IsLegacyDashboardActive() const;
         bool IsAnyWarningDisplayed() const;
         void UpdateAnyWarningDisplayedState();

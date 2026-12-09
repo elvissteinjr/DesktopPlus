@@ -215,12 +215,6 @@ by lowering the HMD's refresh rate or getting a faster GPU.
 Unofficially, there are tools such as SteamVR-ForceCompositorScale to combat this behavior.
 
 
-"Overlay render quality is not set to high!":
--
-The overlay render quality is a setting in SteamVR. It is recommended to set it to high to improve the visual clarity of the
-overlays.
-
-
 "Desktop+ is running with administrative privileges!":
 -
 This message serves as a reminder about Desktop+ being elevated.

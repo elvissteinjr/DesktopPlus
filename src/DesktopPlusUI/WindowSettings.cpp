@@ -391,31 +391,6 @@ void WindowSettings::UpdateWarnings()
         }
     }
 
-    //Compositor quality warning
-    {
-        bool& hide_compositor_quality_warning = ConfigManager::GetRef(configid_bool_interface_warning_compositor_quality_hidden);
-
-        if ( (!hide_compositor_quality_warning) && (UIManager::Get()->IsCompositorRenderQualityLow()) )
-        {
-            SelectableWarning("##WarningCompQuality", "DontShowAgain2", TranslationManager::GetString(tstr_SettingsWarningCompositorQuality));
-
-            ImGui::PushStyleVar(ImGuiStyleVar_Alpha, popup_alpha);
-            if (ImGui::BeginPopup("DontShowAgain2", ImGuiWindowFlags_NoMove))
-            {
-                if (ImGui::Selectable(TranslationManager::GetString(tstr_SettingsWarningMenuDontShowAgain)))
-                {
-                    hide_compositor_quality_warning = true;
-                }
-                ImGui::EndPopup();
-
-                popup_visible = true;
-            }
-            ImGui::PopStyleVar();
-
-            warning_displayed = true;
-        }
-    }
-
     //Dashboard app process elevation warning
     {
         bool& hide_process_elevation_warning = ConfigManager::GetRef(configid_bool_interface_warning_process_elevation_hidden);
@@ -2205,8 +2180,6 @@ void WindowSettings::UpdatePageMainCatMisc()
 
         int warning_hidden_count = 0;
 
-        if (ConfigManager::GetValue(configid_bool_interface_warning_compositor_quality_hidden))
-            warning_hidden_count++;
         if (ConfigManager::GetValue(configid_bool_interface_warning_compositor_res_hidden))
             warning_hidden_count++;
         if (ConfigManager::GetValue(configid_bool_interface_warning_process_elevation_hidden))
@@ -2231,7 +2204,6 @@ void WindowSettings::UpdatePageMainCatMisc()
 
         if (ImGui::Button(TranslationManager::GetString(tstr_SettingsWarningsReset)))
         {
-            ConfigManager::SetValue(configid_bool_interface_warning_compositor_quality_hidden,       false);
             ConfigManager::SetValue(configid_bool_interface_warning_compositor_res_hidden,           false);
             ConfigManager::SetValue(configid_bool_interface_warning_process_elevation_hidden,        false);
             ConfigManager::SetValue(configid_bool_interface_warning_elevated_mode_hidden,            false);

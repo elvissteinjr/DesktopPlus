@@ -452,7 +452,6 @@ bool ConfigManager::LoadConfigFromFile()
     m_ConfigFloat[configid_float_interface_last_vr_ui_scale]                      = config.ReadInt(   "Interface", "LastVRUIScale", 100) / 100.0f;
     m_ConfigFloat[configid_float_interface_desktop_ui_scale_override]             = config.ReadInt(   "Interface", "DesktopUIScaleOverride", 0) / 100.0f;
     m_ConfigBool[configid_bool_interface_warning_compositor_res_hidden]           = config.ReadBool(  "Interface", "WarningCompositorResolutionHidden",   false);
-    m_ConfigBool[configid_bool_interface_warning_compositor_quality_hidden]       = config.ReadBool(  "Interface", "WarningCompositorQualityHidden",      false);
     m_ConfigBool[configid_bool_interface_warning_process_elevation_hidden]        = config.ReadBool(  "Interface", "WarningProcessElevationHidden",       false);
     m_ConfigBool[configid_bool_interface_warning_elevated_mode_hidden]            = config.ReadBool(  "Interface", "WarningElevatedModeHidden",           false);
     m_ConfigBool[configid_bool_interface_warning_browser_missing_hidden]          = config.ReadBool(  "Interface", "WarningBrowserMissingHidden",         false);
@@ -1470,7 +1469,6 @@ void ConfigManager::SaveConfigToFile()
     config.WriteBool("Interface", "BlankSpaceDragEnabled",                 m_ConfigBool[configid_bool_interface_blank_space_drag_enabled]);
     config.WriteInt( "Interface", "LastVRUIScale",                     int(m_ConfigFloat[configid_float_interface_last_vr_ui_scale] * 100.0f));
     config.WriteBool("Interface", "WarningCompositorResolutionHidden",     m_ConfigBool[configid_bool_interface_warning_compositor_res_hidden]);
-    config.WriteBool("Interface", "WarningCompositorQualityHidden",        m_ConfigBool[configid_bool_interface_warning_compositor_quality_hidden]);
     config.WriteBool("Interface", "WarningProcessElevationHidden",         m_ConfigBool[configid_bool_interface_warning_process_elevation_hidden]);
     config.WriteBool("Interface", "WarningElevatedModeHidden",             m_ConfigBool[configid_bool_interface_warning_elevated_mode_hidden]);
     config.WriteBool("Interface", "WarningBrowserMissingHidden",           m_ConfigBool[configid_bool_interface_warning_browser_missing_hidden]);
