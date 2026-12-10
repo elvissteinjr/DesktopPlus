@@ -6140,7 +6140,7 @@ unsigned int OutputManager::AddOverlayDrag(float source_distance, OverlayCapture
     IPCManager::Get().PostConfigMessageToUIApp(configid_int_state_overlay_current_id_override, -1);
 
     //Start drag and apply overlay config
-    DetachedTempDragStart(new_id, std::max(source_distance - 0.25f, 0.01f));
+    DetachedTempDragStart(new_id, std::max(source_distance - 0.25f, (ConfigManager::Get().GetPrimaryLaserPointerDevice() == vr::k_unTrackedDeviceIndex_Hmd) ? 0.6f : 0.01f));
     ResetCurrentOverlay();
 
     OverlayManager::Get().SetCurrentOverlayID(current_overlay_old);
