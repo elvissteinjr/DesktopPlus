@@ -516,6 +516,16 @@ namespace vr
         return Matrix4();
     }
 
+    TrackedDeviceIndex_t IVRSystemEx::GetLaserPointerOriginDevice(TrackedDeviceIndex_t device_index)
+    {
+        if ((device_index < k_unMaxTrackedDeviceCount) && (VRSystem()->GetBoolTrackedDeviceProperty(device_index, Prop_NeverTracked_Bool)))
+        {
+            return k_unTrackedDeviceIndex_Hmd;
+        }
+
+        return device_index;
+    }
+
     TrackedDeviceIndex_t IVRSystemEx::GetFirstVRTracker()
     {
         for (int i = 0; i < k_unMaxTrackedDeviceCount; ++i)

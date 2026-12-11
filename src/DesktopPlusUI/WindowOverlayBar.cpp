@@ -743,7 +743,8 @@ void WindowOverlayBar::MenuAddOverlayButton(ImVec2 pos, bool is_item_active)
             {
                 vr::VROverlayIntersectionResults_t results;
 
-                if (vr::IVROverlayEx::ComputeOverlayIntersectionForDevice(UIManager::Get()->GetOverlayHandleOverlayBar(), device_index, vr::TrackingUniverseStanding, &results))
+                const vr::TrackedDeviceIndex_t lp_origin_device_index = vr::IVRSystemEx::GetLaserPointerOriginDevice(device_index);
+                if (vr::IVROverlayEx::ComputeOverlayIntersectionForDevice(UIManager::Get()->GetOverlayHandleOverlayBar(), lp_origin_device_index, vr::TrackingUniverseStanding, &results))
                 {
                     pointer_distance = results.fDistance;
                 }

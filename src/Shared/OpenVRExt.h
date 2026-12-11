@@ -34,6 +34,9 @@ namespace vr
             //Returns tip matrix of the tracked device with the given controller role (handed roles only)
             static Matrix4 GetControllerTipMatrix(ETrackedControllerRole controller_role = TrackedControllerRole_RightHand);
 
+            //Returns the given device index or the HMD index if the device is never-tracked (never has a valid pose) and uses the HMD as laser pointer origin point, like gamepads
+            static TrackedDeviceIndex_t GetLaserPointerOriginDevice(TrackedDeviceIndex_t device_index);
+
             //Returns the first generic tracker device
             static TrackedDeviceIndex_t GetFirstVRTracker();
     };

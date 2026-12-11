@@ -4944,7 +4944,7 @@ bool OutputManager::HandleOpenVREvents()
 
                     if (!drag_or_select_mode_enabled)
                     {
-                        if (ConfigManager::Get().GetPrimaryLaserPointerDevice() == vr::k_unTrackedDeviceIndex_Hmd)
+                        if (vr::IVRSystemEx::GetLaserPointerOriginDevice(ConfigManager::Get().GetPrimaryLaserPointerDevice()) == vr::k_unTrackedDeviceIndex_Hmd)
                         {
                             ResetMouseLastLaserPointerPos();
                         }
@@ -5824,7 +5824,8 @@ void OutputManager::OnOpenVRMouseEvent(const vr::VREvent_t& vr_event, unsigned i
                         float target_width = 0.3f;
                         vr::VROverlayIntersectionResults_t results;
 
-                        if (vr::IVROverlayEx::ComputeOverlayIntersectionForDevice(overlay_current.GetHandle(), device_index, vr::TrackingUniverseStanding, &results))
+                        const vr::TrackedDeviceIndex_t lp_origin_device_index = vr::IVRSystemEx::GetLaserPointerOriginDevice(device_index);
+                        if (vr::IVROverlayEx::ComputeOverlayIntersectionForDevice(overlay_current.GetHandle(), lp_origin_device_index, vr::TrackingUniverseStanding, &results))
                         {
                             source_distance = results.fDistance;
 
@@ -6140,7 +6141,9 @@ unsigned int OutputManager::AddOverlayDrag(float source_distance, OverlayCapture
     IPCManager::Get().PostConfigMessageToUIApp(configid_int_state_overlay_current_id_override, -1);
 
     //Start drag and apply overlay config
-    DetachedTempDragStart(new_id, std::max(source_distance - 0.25f, (ConfigManager::Get().GetPrimaryLaserPointerDevice() == vr::k_unTrackedDeviceIndex_Hmd) ? 0.6f : 0.01f));
+    const bool is_hmd_lp_origin = (vr::IVRSystemEx::GetLaserPointerOriginDevice(ConfigManager::Get().GetPrimaryLaserPointerDevice()) == vr::k_unTrackedDeviceIndex_Hmd);
+
+    DetachedTempDragStart(new_id, std::max(source_distance - 0.25f, (is_hmd_lp_origin) ? 0.6f : 0.01f));
     ResetCurrentOverlay();
 
     OverlayManager::Get().SetCurrentOverlayID(current_overlay_old);
@@ -6747,7 +6750,8 @@ void OutputManager::ApplySettingInputMode()
         if ((ConfigManager::GetValue(configid_bool_overlay_input_enabled)) || (drag_or_select_mode_enabled) )
         {
             //Don't activate drag mode for HMD origin when the pointer is also the HMD (or it's the dashboard overlay)
-            if ( ((ConfigManager::Get().GetPrimaryLaserPointerDevice() == vr::k_unTrackedDeviceIndex_Hmd) && (ConfigManager::GetValue(configid_int_overlay_origin) == ovrl_origin_hmd)) )
+            if ( (ConfigManager::GetValue(configid_int_overlay_origin) == ovrl_origin_hmd) && 
+                 (vr::IVRSystemEx::GetLaserPointerOriginDevice(ConfigManager::Get().GetPrimaryLaserPointerDevice()) == vr::k_unTrackedDeviceIndex_Hmd) )
             {
                 vr::VROverlay()->SetOverlayInputMethod(ovrl_handle, vr::VROverlayInputMethod_None);
             }

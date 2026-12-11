@@ -135,7 +135,8 @@ void WindowFloatingUIMainBar::Update(float actionbar_height, unsigned int overla
                 float source_distance = 1.0f;
                 vr::VROverlayIntersectionResults_t results;
 
-                if (vr::IVROverlayEx::ComputeOverlayIntersectionForDevice(UIManager::Get()->GetOverlayHandleFloatingUI(), device_index, vr::TrackingUniverseStanding, &results))
+                const vr::TrackedDeviceIndex_t lp_origin_device_index = vr::IVRSystemEx::GetLaserPointerOriginDevice(device_index);
+                if (vr::IVROverlayEx::ComputeOverlayIntersectionForDevice(UIManager::Get()->GetOverlayHandleFloatingUI(), lp_origin_device_index, vr::TrackingUniverseStanding, &results))
                 {
                     source_distance = results.fDistance;
                 }
