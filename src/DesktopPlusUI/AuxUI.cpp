@@ -547,7 +547,7 @@ void WindowQuickStart::UpdateOverlayPos()
             m_TransformAnimationEnd.rotateY(-10.0f);
             m_TransformAnimationEnd.setTranslation(pos);
 
-            m_TransformAnimationEnd.translate_relative(0.0f, 0.0f, 0.05f);
+            m_TransformAnimationEnd.translate_relative(0.0f, 0.1f, 0.05f);
             break;
         }
         case pageid_Overlays_2:
@@ -567,7 +567,7 @@ void WindowQuickStart::UpdateOverlayPos()
             m_TransformAnimationEnd.rotateY(11.0f);
             m_TransformAnimationEnd.setTranslation(pos);
 
-            m_TransformAnimationEnd.translate_relative(0.0f, 0.0f, 0.05f);
+            m_TransformAnimationEnd.translate_relative(0.0f, 0.1f, 0.05f);
             break;
         }
         case pageid_OverlayProperties:
@@ -628,7 +628,7 @@ void WindowQuickStart::UpdateOverlayPos()
             m_TransformAnimationEnd = UIManager::Get()->GetOverlay2DPointTransform(point_2d, UIManager::Get()->GetOverlayHandleFloatingUI());
             m_TransformAnimationEnd.translate_relative(0.0f, (auxui_ovrl_height / 2.0f) + 0.05f, 0.0f);
 
-            m_TransformAnimationEnd.translate_relative(0.0f, 0.0f, 0.05f);
+            m_TransformAnimationEnd.translate_relative(0.0f, 0.0f, 0.1f);
             break;
         }
         case pageid_DesktopMode:
