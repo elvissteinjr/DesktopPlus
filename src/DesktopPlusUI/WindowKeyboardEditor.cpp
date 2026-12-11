@@ -13,6 +13,13 @@ void KeyboardEditor::UpdateWindowKeyList()
 
     ImGui::Begin(TranslationManager::GetString(tstr_KeyboardEditorKeyListTitle), nullptr, ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse);
 
+    //Keyboard shortcuts for the list, only working on the focused list item (not global)
+    const bool is_shortcut_remove_pressed    = ((!ImGui::IsAnyInputTextActive()) && (ImGui::IsKeyPressed(ImGuiKey_Delete)));
+    const bool is_shortcut_duplicate_pressed = ((!ImGui::IsAnyInputTextActive()) && (io.KeyMods == ImGuiMod_Ctrl) && (ImGui::IsKeyPressed(ImGuiKey_D)));
+    const bool is_shortcut_add_pressed       = ((!ImGui::IsAnyInputTextActive()) && (io.KeyMods == ImGuiMod_Ctrl) && (ImGui::IsKeyPressed(ImGuiKey_N)));
+    //The remove shortcut causes nav to jump to the next element, but for good repeat inputs we actually want to jump to the previous one, so focus fixed up on the next iteration
+    static bool do_refocus_after_remove = false;
+
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() - (float)(int)(style.WindowPadding.y / 2.0f));   //Bring tab bar closer to window title
     if (ImGui::BeginTabBar("TabBarSublayouts"))
     {
@@ -86,6 +93,12 @@ void KeyboardEditor::UpdateWindowKeyList()
 
                 static std::vector<std::string> str_row_id;
 
+                static int keyboard_swapped_row_id = -1;
+                static int keyboard_swapped_key_id = -1;
+
+                //Keep track if focus is on another window to prevent changing focus when using keyboard nav on the list
+                const bool nav_is_other_window_focused = (!ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows));
+
                 //Find which row to open in order to focus the newly selected key
                 if (m_HasChangedSelectedKey)
                 {
@@ -143,8 +156,12 @@ void KeyboardEditor::UpdateWindowKeyList()
                         //Set focus if row itself was just selected
                         if ((m_HasChangedSelectedKey) && (row_id == m_SelectedRowID))
                         {
-                            ImGui::SetKeyboardFocusHere();
-                            UIManager::Get()->RepeatFrame();
+                            if ((nav_is_other_window_focused) || (do_refocus_after_remove))
+                            {
+                                ImGui::SetKeyboardFocusHere();
+                                UIManager::Get()->RepeatFrame();
+                                do_refocus_after_remove = false;
+                            }
                         }
                         else if (row_id == row_id_show)     //Open row when this is the row that has the key we want to focus
                         {
@@ -153,29 +170,52 @@ void KeyboardEditor::UpdateWindowKeyList()
 
                         ImGui::PushID(list_unique_row_ids[row_id]);
 
+                        //If a key was moved across rows, make sure the row is open so it can actually be seen
+                        if (keyboard_swapped_key_id != -1)
+                        {
+                            auto pair_row_moved_key = GetKeyRowRange(current_sublayout, row_id);
+                            if ((keyboard_swapped_key_id >= pair_row_moved_key.first) && (keyboard_swapped_key_id < pair_row_moved_key.second))
+                            {
+                                ImGui::SetNextItemOpen(true);
+                            }
+                        }
+
+                        //Set focus for nav if we previously re-ordered a row via keyboard
+                        if (keyboard_swapped_row_id == row_id)
+                        {
+                            ImGui::SetKeyboardFocusHere();
+
+                            //Nav works against us here, so keep setting focus until ctrl isn't down anymore
+                            if ((!io.KeyCtrl) || (!io.NavVisible))
+                            {
+                                keyboard_swapped_row_id = -1;
+                            }
+                        }
+
                         ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_OpenOnDoubleClick | ImGuiTreeNodeFlags_OpenOnArrow;
                         flags |= (row_id == m_SelectedRowID) ? ImGuiTreeNodeFlags_Selected : 0;
 
                         is_row_node_open = ImGui::TreeNodeEx("##Row", flags, str_row_id[row_id].c_str());
 
-                        if ((ImGui::IsItemClicked()) && (!ImGui::IsItemToggledOpen()))
+                        if ( ((ImGui::IsItemClicked()) && (!ImGui::IsItemToggledOpen())) ||
+                             ((io.NavVisible) && (ImGui::IsItemFocused()) && ((row_id != m_SelectedRowID) || (m_SelectedKeyID != -1))) )
                         {
                             m_SelectedRowID = row_id;
                             m_SelectedKeyID = -1;
                             m_HasChangedSelectedKey = true;
                         }
 
-                        //Drag reordering
                         static int hovered_row_id = -1;
-                        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem))
+                        if ( (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem)) || ((io.NavVisible) && (ImGui::IsItemFocused())) )
                         {
                             hovered_row_id = row_id;
                         }
 
+                        //Drag reordering
                         if ((ImGui::IsItemActive()) && (!ImGui::IsItemHovered()))
                         {
                             int row_id_swap = row_id + ((ImGui::GetMouseDragDelta(ImGuiMouseButton_Left).y < 0.0f) ? -1 : 1);
-                            if ((hovered_row_id != row_id) && (row_id_swap >= 0) && (row_id_swap < sublayout_keys.size()))
+                            if ((hovered_row_id != row_id) && (row_id_swap >= 0) && (row_id_swap < (int)list_unique_row_ids.size()))
                             {
                                 HistoryPush();
                                 m_HistoryHasPendingEdit = true;
@@ -203,6 +243,47 @@ void KeyboardEditor::UpdateWindowKeyList()
                             }
                         }
 
+                        //Keyboard reordering
+                        if ((io.NavVisible) && (io.KeyCtrl) && (ImGui::IsItemFocused()))
+                        {
+                            int row_id_swap = row_id + ((ImGui::IsNavInputPressed(ImGuiNavInput_DpadDown, true)) ? 1 : (ImGui::IsNavInputPressed(ImGuiNavInput_DpadUp, true)) ? -1 : 0);
+                            if ((row_id != row_id_swap) && (row_id_swap >= 0) && (row_id_swap < (int)list_unique_row_ids.size()))
+                            {
+                                HistoryPush();
+                                m_HistoryHasPendingEdit = true;
+
+                                auto pair_row      = GetKeyRowRange(current_sublayout, row_id);
+                                auto pair_row_swap = GetKeyRowRange(current_sublayout, row_id_swap);
+
+                                //Swap the row ranges if needed so the second row is always after the first
+                                if (pair_row.first > pair_row_swap.first)
+                                {
+                                    pair_row.swap(pair_row_swap);
+                                }
+
+                                //Swap row contents by copying the first row to a temporary, erasing the first row and pasting the first row past where the second row now is
+                                std::vector<KeyboardLayoutKey> row_keys(sublayout_keys.begin() + pair_row.first, sublayout_keys.begin() + pair_row.second);
+                                sublayout_keys.erase(sublayout_keys.begin()  + pair_row.first, sublayout_keys.begin() + pair_row.second);
+                                sublayout_keys.insert(sublayout_keys.begin() + pair_row.first + (pair_row_swap.second - pair_row_swap.first), row_keys.begin(), row_keys.end());
+
+                                std::iter_swap(list_unique_row_ids.begin() + row_id, list_unique_row_ids.begin() + row_id_swap);
+
+                                m_SelectedRowID = row_id_swap;
+
+                                //Skip the rest of this frame to avoid double-swaps
+                                keyboard_swapped_row_id = row_id_swap;
+
+                                if (is_row_node_open)
+                                {
+                                    ImGui::TreePop();
+                                }
+
+                                ImGui::PopID();
+                                UIManager::Get()->RepeatFrame();
+                                break;
+                            }
+                        }
+
                         pushed_row = true;
                     }
 
@@ -211,13 +292,27 @@ void KeyboardEditor::UpdateWindowKeyList()
                     {
                         ImGui::PushID(list_unique_ids[i]);
 
+                        //Set focus for nav if a key was re-ordered via keyboard last frame
+                        if (keyboard_swapped_key_id == i)
+                        {
+                            ImGui::SetKeyboardFocusHere();
+
+                            //Nav works against us here, so keep setting focus until ctrl isn't down anymore
+                            if ((!io.KeyCtrl) || (!io.NavVisible))
+                            {
+                                keyboard_swapped_key_id = -1;
+                            }
+                        }
+
                         ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen | ImGuiTreeNodeFlags_SpanAvailWidth;
                         flags |= (i == m_SelectedKeyID) ? ImGuiTreeNodeFlags_Selected : 0;
 
-                        if ((m_HasChangedSelectedKey) && (i == m_SelectedKeyID))
+                        //Set focus for nav if this is the key that was just selected
+                        if ((m_HasChangedSelectedKey) && (i == m_SelectedKeyID) && ((nav_is_other_window_focused) || (do_refocus_after_remove)))
                         {
                             ImGui::SetKeyboardFocusHere();
                             UIManager::Get()->RepeatFrame();
+                            do_refocus_after_remove = false;
                         }
 
                         if (!m_PreviewCluster[key.KeyCluster])
@@ -235,20 +330,21 @@ void KeyboardEditor::UpdateWindowKeyList()
                         if (!m_PreviewCluster[key.KeyCluster])
                             ImGui::PopStyleVar();
 
-                        if ((ImGui::IsItemClicked()) && (!ImGui::IsItemToggledOpen()))
+                        if ( ((ImGui::IsItemClicked()) && (!ImGui::IsItemToggledOpen())) ||
+                             ((io.NavVisible) && (ImGui::IsItemFocused()) && ((i != m_SelectedKeyID) || (m_SelectedRowID != -1))) )
                         {
                             m_SelectedRowID = -1;
                             m_SelectedKeyID = i;
                             m_HasChangedSelectedKey = true;
                         }
 
-                        //Drag reordering
                         static int hovered_id = -1;
-                        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem))
+                        if ( (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem)) || ((io.NavVisible) && (ImGui::IsItemFocused())) )
                         {
                             hovered_id = i;
                         }
 
+                        //Drag reordering
                         if ((ImGui::IsItemActive()) && (!ImGui::IsItemHovered()))
                         {
                             int index_swap = i + ((ImGui::GetMouseDragDelta(ImGuiMouseButton_Left).y < 0.0f) ? -1 : 1);
@@ -266,6 +362,32 @@ void KeyboardEditor::UpdateWindowKeyList()
                                 m_SelectedKeyID = index_swap;
 
                                 ImGui::ResetMouseDragDelta(ImGuiMouseButton_Left);
+                            }
+                        }
+
+                        //Keyboard reordering
+                        if ((io.NavVisible) && (io.KeyCtrl) && (ImGui::IsItemFocused()))    //Not the hovered IDs above, those belong to the other nesting level once nav goes into a row
+                        {
+                            int index_swap = i + ((ImGui::IsNavInputPressed(ImGuiNavInput_DpadDown, true)) ? 1 : (ImGui::IsNavInputPressed(ImGuiNavInput_DpadUp, true)) ? -1 : 0);
+                            if ((i != index_swap) && (index_swap >= 0) && (index_swap < sublayout_keys.size()))
+                            {
+                                HistoryPush();
+                                m_HistoryHasPendingEdit = true;
+
+                                KeyboardLayoutKey& key_swap = sublayout_keys[index_swap];
+                                std::swap(key.IsRowEnd, key_swap.IsRowEnd);
+
+                                std::iter_swap(sublayout_keys.begin()  + i, sublayout_keys.begin()  + index_swap);
+                                std::iter_swap(list_unique_ids.begin() + i, list_unique_ids.begin() + index_swap);
+
+                                m_SelectedKeyID = index_swap;
+
+                                //Skip the rest of this frame to avoid double-swaps
+                                keyboard_swapped_key_id = index_swap;
+
+                                ImGui::PopID();
+                                UIManager::Get()->RepeatFrame();
+                                break;
                             }
                         }
 
@@ -309,13 +431,13 @@ void KeyboardEditor::UpdateWindowKeyList()
     const bool has_no_redo = m_HistoryRedo.empty();
 
     //ImGui::IsKeyChordPressed() seems neat here but doesn't appear to support key repeat...
-    const bool undo_shortcut_pressed = ((io.KeyMods == ImGuiMod_Ctrl) && (ImGui::IsKeyPressed(ImGuiKey_Z)));
-    const bool redo_shortcut_pressed = ((io.KeyMods == ImGuiMod_Ctrl) && (ImGui::IsKeyPressed(ImGuiKey_Y)));
+    const bool is_shortcut_undo_pressed = ((io.KeyMods == ImGuiMod_Ctrl) && (ImGui::IsKeyPressed(ImGuiKey_Z)));
+    const bool is_shortcut_redo_pressed = ((io.KeyMods == ImGuiMod_Ctrl) && (ImGui::IsKeyPressed(ImGuiKey_Y)));
 
     if (has_no_undo)
         ImGui::PushItemDisabled();
 
-    if ( (ImGui::Button(TranslationManager::GetString(tstr_DialogUndo))) || ((!has_no_undo) && (!ImGui::IsAnyInputTextActive()) && (undo_shortcut_pressed)) )
+    if ( (ImGui::Button(TranslationManager::GetString(tstr_DialogUndo))) || ((!has_no_undo) && (!ImGui::IsAnyInputTextActive()) && (is_shortcut_undo_pressed)) )
     {
         HistoryUndo();
         UIManager::Get()->RepeatFrame();
@@ -329,7 +451,7 @@ void KeyboardEditor::UpdateWindowKeyList()
     if (has_no_redo)
         ImGui::PushItemDisabled();
 
-    if ( (ImGui::Button(TranslationManager::GetString(tstr_DialogRedo))) || ((!has_no_redo) && (!ImGui::IsAnyInputTextActive()) && (redo_shortcut_pressed)) )
+    if ( (ImGui::Button(TranslationManager::GetString(tstr_DialogRedo))) || ((!has_no_redo) && (!ImGui::IsAnyInputTextActive()) && (is_shortcut_redo_pressed)) )
     {
         HistoryRedo();
         UIManager::Get()->RepeatFrame();
@@ -344,7 +466,10 @@ void KeyboardEditor::UpdateWindowKeyList()
     ImGui::SetCursorPosX(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - bottom_buttons_width);
     ImGui::BeginGroup();
 
-    if (ImGui::Button(TranslationManager::GetString(tstr_KeyboardEditorKeyListKeyAdd)))
+    //The shortcuts for these buttons only trigger when the window is focused
+    const bool is_window_focused = ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows);
+
+    if ( (ImGui::Button(TranslationManager::GetString(tstr_KeyboardEditorKeyListKeyAdd))) || ((is_window_focused) && (is_shortcut_add_pressed)) )
     {
         HistoryPush();
 
@@ -409,8 +534,10 @@ void KeyboardEditor::UpdateWindowKeyList()
     if (has_invalid_selection)
         ImGui::PushItemDisabled();
 
-    if (ImGui::Button(TranslationManager::GetString(tstr_KeyboardEditorKeyListKeyDuplicate)))
-    {        
+    const bool has_valid_shortcut_target = (is_window_focused) && (!has_invalid_selection);
+
+    if ( (ImGui::Button(TranslationManager::GetString(tstr_KeyboardEditorKeyListKeyDuplicate))) || ((has_valid_shortcut_target) && (is_shortcut_duplicate_pressed)) )
+    {
         auto& sublayout_keys = vr_keyboard.GetLayout(m_SelectedSublayout);
 
         if (m_SelectedRowID != -1)
@@ -443,7 +570,8 @@ void KeyboardEditor::UpdateWindowKeyList()
 
     ImGui::SameLine(0.0f, style.ItemInnerSpacing.x);
 
-    if (ImGui::Button(TranslationManager::GetString(tstr_KeyboardEditorKeyListKeyRemove)))
+    const bool remove_by_shortcut = ((has_valid_shortcut_target) && (is_shortcut_remove_pressed));
+    if ( (ImGui::Button(TranslationManager::GetString(tstr_KeyboardEditorKeyListKeyRemove))) || (remove_by_shortcut) )
     {
         auto& sublayout_keys = vr_keyboard.GetLayout(m_SelectedSublayout);
 
@@ -453,6 +581,13 @@ void KeyboardEditor::UpdateWindowKeyList()
 
             auto pair_row_key_id = GetKeyRowRange(m_SelectedSublayout, m_SelectedRowID);
             sublayout_keys.erase(sublayout_keys.begin() + pair_row_key_id.first, sublayout_keys.begin() + pair_row_key_id.second);
+
+            //If this was the last row, adjust the selected row ID entry up
+            auto pair_row_at_index = GetKeyRowRange(m_SelectedSublayout, m_SelectedRowID);
+            if (pair_row_at_index.first >= pair_row_at_index.second)
+            {
+                --m_SelectedRowID;    //If there are no rows left this'll be -1, so fine
+            }
         }
         else if (m_SelectedKeyID != -1)
         {
@@ -460,16 +595,28 @@ void KeyboardEditor::UpdateWindowKeyList()
 
             auto it_erase = sublayout_keys.begin() + m_SelectedKeyID;
 
+            const bool was_row_end_key = it_erase->IsRowEnd;
+            const bool row_has_earlier_keys = ((it_erase != sublayout_keys.begin()) && (!(it_erase - 1)->IsRowEnd));
+
             //Set row end for previous key if selected key has it
-            if ((it_erase->IsRowEnd) && (it_erase != sublayout_keys.begin()))
+            if ((was_row_end_key) && (it_erase != sublayout_keys.begin()))
             {
                 (it_erase - 1)->IsRowEnd = true;
             }
 
             sublayout_keys.erase(it_erase);
+
+            //Move selection to the key before it if there is one in the row
+            if ((was_row_end_key) && (row_has_earlier_keys))
+            {
+                --m_SelectedKeyID;
+            }
+
+            m_SelectedKeyID = clamp(m_SelectedKeyID, -1, (int)sublayout_keys.size() - 1);
         }
 
         m_HasChangedSelectedKey = true;
+        do_refocus_after_remove = remove_by_shortcut;
     }
 
     if (has_invalid_selection)
@@ -1749,7 +1896,7 @@ void KeyboardEditor::CloseCurrentModalPopupFromInput()
 {
     //Imitate non-modal non-window click closing behavior (we go modal to get the title bar)
     if ( ( (!ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows)) && ( (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) || (ImGui::IsMouseClicked(ImGuiMouseButton_Right)) )) || 
-           (ImGui::IsKeyPressed(ImGuiKey_Escape)) )
+         ( (ImGui::IsKeyPressed(ImGuiKey_Escape)) && (!ImGui::IsAnyItemFocused()) ) )
     {
         ImGui::CloseCurrentPopup();
     }

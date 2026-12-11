@@ -46,7 +46,7 @@ void CreateRenderTarget(bool desktop_mode);
 void CleanupRenderTarget();
 void RefreshOverlayTextureSharing();
 LRESULT WINAPI WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
-void InitImGui(HWND hwnd, bool desktop_mode);
+void InitImGui(HWND hwnd, bool desktop_mode, bool keyboard_editor_mode);
 void ProcessCmdline(bool& force_desktop_mode, bool& open_keyboard_editor);
 
 // Main code
@@ -143,7 +143,7 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, _
         CenterWindowToMonitor(hwnd, true);
     }
 
-    InitImGui(hwnd, desktop_mode);
+    InitImGui(hwnd, desktop_mode, open_keyboard_editor);
     ImGuiIO& io = ImGui::GetIO();
 
     LOG_F(INFO, "Loaded Dear ImGui");
@@ -890,7 +890,7 @@ LRESULT WINAPI WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
     return ::DefWindowProc(hWnd, msg, wParam, lParam);
 }
 
-void InitImGui(HWND hwnd, bool desktop_mode)
+void InitImGui(HWND hwnd, bool desktop_mode, bool keyboard_editor_mode)
 {
     //Setup Dear ImGui context
     IMGUI_CHECKVERSION();
@@ -902,9 +902,12 @@ void InitImGui(HWND hwnd, bool desktop_mode)
     if (desktop_mode)
         io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
 
+    //The Ctrl+Tab window is useless and distracting in desktop mode with only a single window, but leave it enabled for the Keyboard Layout Editor
+    if (!keyboard_editor_mode)
+        ImGui::ConfigDisableCtrlTab();
+
     io.IniFilename = nullptr;                   //We don't need any imgui.ini support
     io.ConfigInputTrickleEventQueue = false;    //Opt out of input trickling since it doesn't play well with VR scrolling (and lowers responsiveness on certain inputs)
-    ImGui::ConfigDisableCtrlTab();
 
     //Use system double-click time in desktop mode, but set it to something VR-trigger-friendly otherwise
     io.MouseDoubleClickTime = (desktop_mode) ? ::GetDoubleClickTime() / 1000.0f : 0.50f;
