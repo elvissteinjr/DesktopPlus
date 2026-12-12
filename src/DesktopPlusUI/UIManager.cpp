@@ -422,14 +422,11 @@ void UIManager::SetOverlayInputEnabled(bool is_enabled)
 void UIManager::SetOverlayEnabled(unsigned int overlay_id, bool is_enabled)
 {
     OverlayConfigData& data = OverlayManager::Get().GetConfigData(overlay_id);
-    const int scene_session = data.GetAutoHideSceneSession();
-
     IPCManager::Get().PostConfigMessageToDashboardApp(configid_int_state_overlay_current_id_override, overlay_id);
-    if (scene_session != 0)
+    if (data.UsesAutomaticVisibility())
     {
-        const int show_session = (is_enabled) ? scene_session : 0;
-        data.ConfigInt[configid_int_overlay_state_auto_hide_show_session] = show_session;
-        IPCManager::Get().PostConfigMessageToDashboardApp(configid_int_overlay_state_auto_hide_show_session, show_session);
+        const int override_session = data.SetAutomaticVisibilityOverride(is_enabled);
+        IPCManager::Get().PostConfigMessageToDashboardApp(configid_int_overlay_state_visibility_override_session, override_session);
     }
     else
     {
@@ -959,7 +956,7 @@ void UIManager::HandleIPCMessage(const MSG& msg, bool handle_delayed)
                         break;
                     }
                     case configid_int_state_vr_scene_session:
-                    case configid_int_overlay_state_auto_hide_show_session:
+                    case configid_int_overlay_state_visibility_override_session:
                     {
                         m_IdleState.AddActiveTime(50);
                         break;

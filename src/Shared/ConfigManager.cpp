@@ -84,25 +84,35 @@ OverlayConfigData::OverlayConfigData()
     std::fill(std::begin(ConfigInt),    std::end(ConfigInt),    -1);
     std::fill(std::begin(ConfigFloat),  std::end(ConfigFloat),  0.0f);
     std::fill(std::begin(ConfigHandle), std::end(ConfigHandle), 0);
+    ConfigInt[configid_int_overlay_state_visibility_override_session] = 0;
 
     //Default the transform matrix to zero as an indicator to reset them when possible later
     float matrix_zero[16] = { 0.0f };
     ConfigTransform = matrix_zero;
 }
 
-int OverlayConfigData::GetAutoHideSceneSession() const
+bool OverlayConfigData::UsesAutomaticVisibility() const
 {
-    if (ConfigBool[configid_bool_overlay_auto_hide_in_vr_scene] && (ConfigInt[configid_int_overlay_origin] != ovrl_origin_theater_screen))
-        return ConfigManager::GetValue(configid_int_state_vr_scene_session);
+    return ConfigBool[configid_bool_overlay_auto_hide_in_vr_scene] && (ConfigInt[configid_int_overlay_display_mode] == ovrl_dispmode_always) &&
+           (ConfigInt[configid_int_overlay_origin] != ovrl_origin_theater_screen);
+}
 
-    return 0;
+int OverlayConfigData::SetAutomaticVisibilityOverride(bool is_enabled)
+{
+    const int scene_session = ConfigManager::GetValue(configid_int_state_vr_scene_session);
+    const int override_session = (is_enabled == (scene_session < 0)) ? 0 : scene_session;
+    ConfigInt[configid_int_overlay_state_visibility_override_session] = override_session;
+    return override_session;
 }
 
 bool OverlayConfigData::IsEnabled() const
 {
-    const int scene_session = GetAutoHideSceneSession();
-    if (scene_session != 0)
-        return ConfigInt[configid_int_overlay_state_auto_hide_show_session] == scene_session;
+    if (UsesAutomaticVisibility())
+    {
+        const int scene_session = ConfigManager::GetValue(configid_int_state_vr_scene_session);
+        const bool has_override = ConfigInt[configid_int_overlay_state_visibility_override_session] == scene_session;
+        return (scene_session < 0) != has_override;
+    }
 
     return ConfigBool[configid_bool_overlay_enabled];
 }
@@ -116,7 +126,6 @@ ConfigManager::ConfigManager() : m_IsSteamInstall(false)
 
     //Init desktop count to the system metric, which already correct for most users
     m_ConfigInt[configid_int_state_interface_desktop_count] = ::GetSystemMetrics(SM_CMONITORS);
-    m_ConfigInt[configid_int_state_vr_scene_session] = 0;
 
     //Assume pen simulation is supported by default, as that's true for most users
     m_ConfigBool[configid_bool_state_input_pen_simulation_supported] = true;
@@ -191,7 +200,7 @@ void ConfigManager::LoadOverlayProfile(const Ini& config, unsigned int overlay_i
     data.ConfigBool[configid_bool_overlay_name_custom]                  = config.ReadBool(section.c_str(),   "NameIsCustom", false);
     data.ConfigBool[configid_bool_overlay_enabled]                      = config.ReadBool(section.c_str(),   "Enabled", true);
     data.ConfigBool[configid_bool_overlay_auto_hide_in_vr_scene]        = config.ReadBool(section.c_str(),   "AutoHideInVRScene", false);
-    data.ConfigInt[configid_int_overlay_state_auto_hide_show_session]   = 0;
+    data.ConfigInt[configid_int_overlay_state_visibility_override_session]   = 0;
     data.ConfigInt[configid_int_overlay_desktop_id]                     = config.ReadInt(section.c_str(),    "DesktopID", 0);
     data.ConfigInt[configid_int_overlay_capture_source]                 = config.ReadInt(section.c_str(),    "CaptureSource", ovrl_capsource_desktop_duplication);
     data.ConfigInt[configid_int_overlay_duplication_id]                 = config.ReadInt(section.c_str(),    "DuplicationID", -1);
@@ -2037,13 +2046,13 @@ void ConfigManager::ResetConfigStateValues()
     std::fill(std::begin(m_ConfigInt)  + configid_int_state_overlay_current_id_override,      std::begin(m_ConfigInt)  + configid_int_state_performance_duplication_fps,        -1);
     //configid_int_state_interface_desktop_count is not reset
     std::fill(std::begin(m_ConfigInt)  + configid_int_state_interface_floating_ui_hovered_id, std::begin(m_ConfigInt)  + configid_int_state_browser_content_blocker_list_count, -1);
-    m_ConfigInt[configid_int_state_vr_scene_session] = 0;
+    m_ConfigInt[configid_int_state_vr_scene_session] = -1;
 
     //Also reset overlay states
     for (unsigned int i = 0; i < OverlayManager::Get().GetOverlayCount(); ++i)
     {
         OverlayConfigData& data = OverlayManager::Get().GetConfigData(i);
-        data.ConfigInt[configid_int_overlay_state_auto_hide_show_session] = 0;
+        data.ConfigInt[configid_int_overlay_state_visibility_override_session] = 0;
         std::fill(std::begin(data.ConfigBool) + configid_bool_overlay_state_browser_allow_transparency_is_pending, 
                   std::begin(data.ConfigBool) + configid_bool_overlay_state_browser_nav_is_loading, false);
     }

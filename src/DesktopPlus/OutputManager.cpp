@@ -1343,7 +1343,7 @@ bool OutputManager::HandleIPCMessage(const MSG& msg)
                         IPCManager::Get().PostConfigMessageToUIApp(configid_int_overlay_state_content_width,  data.ConfigInt[configid_int_overlay_state_content_width]);
                         IPCManager::Get().PostConfigMessageToUIApp(configid_int_overlay_state_content_height, data.ConfigInt[configid_int_overlay_state_content_height]);
                         IPCManager::Get().PostConfigMessageToUIApp(configid_int_overlay_state_fps,            data.ConfigInt[configid_int_overlay_state_fps]);
-                        IPCManager::Get().PostConfigMessageToUIApp(configid_int_overlay_state_auto_hide_show_session, data.ConfigInt[configid_int_overlay_state_auto_hide_show_session]);
+                        IPCManager::Get().PostConfigMessageToUIApp(configid_int_overlay_state_visibility_override_session, data.ConfigInt[configid_int_overlay_state_visibility_override_session]);
 
                         //Send over current HWND if there's an active capture
                         if ( (overlay.GetTextureSource() == ovrl_texsource_winrt_capture) && (data.ConfigHandle[configid_handle_overlay_state_winrt_hwnd] != 0))
@@ -1542,7 +1542,7 @@ bool OutputManager::HandleIPCMessage(const MSG& msg)
                     }
                     case configid_bool_overlay_auto_hide_in_vr_scene:
                     {
-                        ConfigManager::SetValue(configid_int_overlay_state_auto_hide_show_session, 0);
+                        ConfigManager::SetValue(configid_int_overlay_state_visibility_override_session, 0);
                         ApplySettingTransform();
                         break;
                     }
@@ -1853,14 +1853,22 @@ bool OutputManager::HandleIPCMessage(const MSG& msg)
                         ApplySetting3DMode();
                         break;
                     }
-                    case configid_int_overlay_state_auto_hide_show_session:
                     case configid_int_overlay_display_mode:
+                    {
+                        if (previous_value != msg.lParam)
+                            ConfigManager::SetValue(configid_int_overlay_state_visibility_override_session, 0);
+                        ApplySettingTransform();
+                        break;
+                    }
+                    case configid_int_overlay_state_visibility_override_session:
                     {
                         ApplySettingTransform();
                         break;
                     }
                     case configid_int_overlay_origin:
                     {
+                        if ((previous_value == ovrl_origin_theater_screen) || (msg.lParam == ovrl_origin_theater_screen))
+                            ConfigManager::SetValue(configid_int_overlay_state_visibility_override_session, 0);
                         DetachedTransformConvertOrigin(OverlayManager::Get().GetCurrentOverlayID(), (OverlayOrigin)previous_value, (OverlayOrigin)msg.lParam);
                         ApplySettingTransform();
                         break;
@@ -2089,14 +2097,14 @@ void OutputManager::HandleWinRTMessage(const MSG& msg)
                 unsigned int current_overlay_old = OverlayManager::Get().GetCurrentOverlayID();
                 OverlayManager::Get().SetCurrentOverlayID(overlay_id);
                 data.ConfigBool[configid_bool_overlay_enabled] = false;
-                data.ConfigInt[configid_int_overlay_state_auto_hide_show_session] = 0;
+                const int override_session = (data.UsesAutomaticVisibility()) ? data.SetAutomaticVisibilityOverride(false) : 0;
                 ApplySettingTransform();
                 OverlayManager::Get().SetCurrentOverlayID(current_overlay_old);
 
                 //Send to UI
                 IPCManager::Get().PostConfigMessageToUIApp(configid_int_state_overlay_current_id_override, (int)overlay_id);
                 IPCManager::Get().PostConfigMessageToUIApp(configid_bool_overlay_enabled, false);
-                IPCManager::Get().PostConfigMessageToUIApp(configid_int_overlay_state_auto_hide_show_session, 0);
+                IPCManager::Get().PostConfigMessageToUIApp(configid_int_overlay_state_visibility_override_session, override_session);
                 IPCManager::Get().PostConfigMessageToUIApp(configid_int_state_overlay_current_id_override, -1);
             }
             else if (ConfigManager::GetValue(configid_int_windows_winrt_capture_lost_behavior) == window_caplost_remove_overlay) //Or remove it
@@ -2584,7 +2592,7 @@ void OutputManager::ShowOverlay(unsigned int id)
     Overlay& overlay = OverlayManager::Get().GetOverlay(id);
     const OverlayConfigData& data = OverlayManager::Get().GetConfigData(id);
 
-    if (overlay.IsVisible() || ((data.GetAutoHideSceneSession() != 0) && (!data.IsEnabled())))
+    if (overlay.IsVisible() || (data.UsesAutomaticVisibility() && (!data.IsEnabled())))
     {
         return;
     }
@@ -2938,9 +2946,9 @@ void OutputManager::SetOverlayEnabled(unsigned int overlay_id, bool is_enabled)
     if (data.IsEnabled() == is_enabled)
         return;
 
-    const int scene_session = data.GetAutoHideSceneSession();
-    if (scene_session != 0)
-        data.ConfigInt[configid_int_overlay_state_auto_hide_show_session] = (is_enabled) ? scene_session : 0;
+    const bool automatic_visibility = data.UsesAutomaticVisibility();
+    if (automatic_visibility)
+        data.SetAutomaticVisibilityOverride(is_enabled);
     else
         data.ConfigBool[configid_bool_overlay_enabled] = is_enabled;
 
@@ -2951,8 +2959,8 @@ void OutputManager::SetOverlayEnabled(unsigned int overlay_id, bool is_enabled)
 
     //Sync change
     IPCManager::Get().PostConfigMessageToUIApp(configid_int_state_overlay_current_id_override, overlay_id);
-    if (scene_session != 0)
-        IPCManager::Get().PostConfigMessageToUIApp(configid_int_overlay_state_auto_hide_show_session, data.ConfigInt[configid_int_overlay_state_auto_hide_show_session]);
+    if (automatic_visibility)
+        IPCManager::Get().PostConfigMessageToUIApp(configid_int_overlay_state_visibility_override_session, data.ConfigInt[configid_int_overlay_state_visibility_override_session]);
     else
         IPCManager::Get().PostConfigMessageToUIApp(configid_bool_overlay_enabled, is_enabled);
     IPCManager::Get().PostConfigMessageToUIApp(configid_int_state_overlay_current_id_override, -1);
@@ -4700,8 +4708,9 @@ void OutputManager::UpdateVRScene(bool apply_visibility)
         return;
 
     m_VRSceneProcessID = scene_pid;
-    //A new session ID invalidates every per-overlay show override from the previous app.
-    const int scene_session = (scene_pid != 0) ? ++m_VRSceneSession : 0;
+    //A new session ID invalidates manual overrides. Its sign indicates whether a VR app is active.
+    ++m_VRSceneSession;
+    const int scene_session = (scene_pid != 0) ? m_VRSceneSession : -m_VRSceneSession;
     ConfigManager::SetValue(configid_int_state_vr_scene_session, scene_session);
     IPCManager::Get().PostConfigMessageToUIApp(configid_int_state_vr_scene_session, scene_session);
 
@@ -4710,7 +4719,7 @@ void OutputManager::UpdateVRScene(bool apply_visibility)
         unsigned int current_overlay_old = OverlayManager::Get().GetCurrentOverlayID();
         for (unsigned int i = 0; i < OverlayManager::Get().GetOverlayCount(); ++i)
         {
-            if (OverlayManager::Get().GetConfigData(i).ConfigBool[configid_bool_overlay_auto_hide_in_vr_scene])
+            if (OverlayManager::Get().GetConfigData(i).UsesAutomaticVisibility())
             {
                 OverlayManager::Get().SetCurrentOverlayID(i);
                 ApplySettingTransform();
@@ -8074,6 +8083,17 @@ void OutputManager::OnSetOverlayWinRTCaptureWindow(unsigned int overlay_id)
 
     Overlay& overlay        = OverlayManager::Get().GetCurrentOverlay();
     OverlayConfigData& data = OverlayManager::Get().GetCurrentConfigData();
+
+    if ((overlay.GetTextureSource() == ovrl_texsource_none) && (data.ConfigHandle[configid_handle_overlay_state_winrt_hwnd] != 0) &&
+        (ConfigManager::GetValue(configid_int_windows_winrt_capture_lost_behavior) == window_caplost_hide_overlay) &&
+        (data.ConfigInt[configid_int_overlay_state_visibility_override_session] < 0))
+    {
+        //The window is back. Clear the temporary hide set on capture loss while idle.
+        data.ConfigInt[configid_int_overlay_state_visibility_override_session] = 0;
+        IPCManager::Get().PostConfigMessageToUIApp(configid_int_state_overlay_current_id_override, overlay_id);
+        IPCManager::Get().PostConfigMessageToUIApp(configid_int_overlay_state_visibility_override_session, 0);
+        IPCManager::Get().PostConfigMessageToUIApp(configid_int_state_overlay_current_id_override, -1);
+    }
 
     overlay.SetTextureSource(ovrl_texsource_invalid);
     ResetCurrentOverlay();

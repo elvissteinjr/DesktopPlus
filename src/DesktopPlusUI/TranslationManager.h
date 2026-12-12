@@ -367,6 +367,7 @@ enum TRMGRStrID
     tstr_OvrlPropsPositionDispModeScene,
     tstr_OvrlPropsPositionDispModeDPlus,
     tstr_OvrlPropsPositionAutoHideInVRScene,
+    tstr_OvrlPropsPositionAutoHideInVRSceneTip,
     tstr_OvrlPropsPositionPos,
     tstr_OvrlPropsPositionPosTip,
     tstr_OvrlPropsPositionChange,

@@ -165,7 +165,7 @@ unsigned int OverlayManager::DuplicateOverlay(const OverlayConfigData& data, uns
     m_OverlayConfigData.push_back(data);
 
     OverlayConfigData& new_data = m_OverlayConfigData.back();
-    new_data.ConfigInt[configid_int_overlay_state_auto_hide_show_session] = 0;
+    new_data.ConfigInt[configid_int_overlay_state_visibility_override_session] = 0;
 
     #ifdef DPLUS_UI
         if (new_data.ConfigInt[configid_int_overlay_capture_source] == ovrl_capsource_ui)

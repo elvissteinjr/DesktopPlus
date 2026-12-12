@@ -510,6 +510,8 @@ void WindowOverlayProperties::UpdatePageMainCatPosition()
 
             if ((ImGui::Selectable("", (mode_origin == i))) && (mode_origin != i))
             {
+                if ((mode_origin == ovrl_origin_theater_screen) || (i == ovrl_origin_theater_screen))
+                    ConfigManager::SetValue(configid_int_overlay_state_visibility_override_session, 0);
                 mode_origin = i;
 
                 //If overlay is switched to theater screen origin, disable the overlay so it doesn't enter theater mode right away and has the properties window disappear
@@ -668,23 +670,28 @@ void WindowOverlayProperties::UpdatePageMainCatPosition()
 
     if (TranslatedComboAnimated("##ComboPositionDisplayMode", mode_display, tstr_OvrlPropsPositionDispModeAlways, tstr_OvrlPropsPositionDispModeDPlus))
     {
+        ConfigManager::SetValue(configid_int_overlay_state_visibility_override_session, 0);
         IPCManager::Get().PostConfigMessageToDashboardApp(configid_int_overlay_display_mode, mode_display);
     }
 
     ImGui::NextColumn();
 
-    ImGui::AlignTextToFramePadding();
-    ImGui::TextUnformatted(TranslationManager::GetString(tstr_OvrlPropsPositionAutoHideInVRScene));
-    ImGui::NextColumn();
-
-    bool& auto_hide = ConfigManager::GetRef(configid_bool_overlay_auto_hide_in_vr_scene);
-    if (ImGui::Checkbox("##AutoHideInVRScene", &auto_hide))
+    if ((mode_display == ovrl_dispmode_always) && (mode_origin != ovrl_origin_theater_screen))
     {
-        ConfigManager::SetValue(configid_int_overlay_state_auto_hide_show_session, 0);
-        IPCManager::Get().PostConfigMessageToDashboardApp(configid_bool_overlay_auto_hide_in_vr_scene, auto_hide);
-    }
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextWrapped("%s", TranslationManager::GetString(tstr_OvrlPropsPositionAutoHideInVRScene));
+        ImGui::NextColumn();
 
-    ImGui::NextColumn();
+        bool& auto_hide = ConfigManager::GetRef(configid_bool_overlay_auto_hide_in_vr_scene);
+        if (ImGui::Checkbox("##AutoHideInVRScene", &auto_hide))
+        {
+            ConfigManager::SetValue(configid_int_overlay_state_visibility_override_session, 0);
+            IPCManager::Get().PostConfigMessageToDashboardApp(configid_bool_overlay_auto_hide_in_vr_scene, auto_hide);
+        }
+        ImGui::SameLine(0.0f, style.ItemInnerSpacing.x);
+        HelpMarker(TranslationManager::GetString(tstr_OvrlPropsPositionAutoHideInVRSceneTip));
+        ImGui::NextColumn();
+    }
 
     //Position Change
     ImGui::AlignTextToFramePadding();
