@@ -161,7 +161,7 @@ void FloatingUI::UpdateUITargetState()
                          (data.ConfigInt[configid_int_overlay_display_mode] != ovrl_dispmode_scene) )
                     {
                         //First dashboard origin with non-scene display mode is considered to be the primary dashboard overlay, but only really use it if enabled with FloatingUI on and in dashboard
-                        if ( (data.ConfigBool[configid_bool_overlay_enabled]) && (data.ConfigBool[configid_bool_overlay_floatingui_enabled]) && (UIManager::Get()->IsOverlayBarOverlayVisible()) && 
+                        if ( (data.IsEnabled()) && (data.ConfigBool[configid_bool_overlay_floatingui_enabled]) && (UIManager::Get()->IsOverlayBarOverlayVisible()) &&
                             (vr::VROverlay()->IsOverlayVisible(ovrl_handle)) )
                         {
                             ovrl_handle_primary_dashboard = ovrl_handle;

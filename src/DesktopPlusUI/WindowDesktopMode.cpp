@@ -410,7 +410,7 @@ void WindowDesktopMode::UpdatePageMainOverlayList()
 
             //Custom render the selectable label with icons
             OverlayConfigData& data = OverlayManager::Get().GetConfigData(i);
-            const ImVec4 tint_color = ImVec4(1.0f, 1.0f, 1.0f, data.ConfigBool[configid_bool_overlay_enabled] ? 1.0f : 0.5f); //Transparent when hidden
+            const ImVec4 tint_color = ImVec4(1.0f, 1.0f, 1.0f, data.IsEnabled() ? 1.0f : 0.5f); //Transparent when hidden
             //Overlay icon
             ImGui::SameLine(0.0f, style.ItemInnerSpacing.x);
             TextureManager::Get().GetOverlayIconTextureInfo(data, img_size, img_uv_min, img_uv_max, true);
@@ -423,7 +423,7 @@ void WindowDesktopMode::UpdatePageMainOverlayList()
 
             //Label
             ImGui::SameLine(0.0f, style.ItemInnerSpacing.x);
-            ImGui::TextColoredUnformatted(data.ConfigBool[configid_bool_overlay_enabled] ? ImGui::GetStyleColorVec4(ImGuiCol_Text) : color_text_hidden, data.ConfigNameStr.c_str());
+            ImGui::TextColoredUnformatted(data.IsEnabled() ? ImGui::GetStyleColorVec4(ImGuiCol_Text) : color_text_hidden, data.ConfigNameStr.c_str());
         }
 
         ImGui::PopID();
@@ -601,16 +601,12 @@ void WindowDesktopMode::MenuOverlayList(unsigned int overlay_id)
             HideMenus();
         }
 
-        bool& is_enabled = OverlayManager::Get().GetConfigData(overlay_id).ConfigBool[configid_bool_overlay_enabled];
+        const bool is_enabled = OverlayManager::Get().GetConfigData(overlay_id).IsEnabled();
         WindowOverlayProperties& properties_window = UIManager::Get()->GetOverlayPropertiesWindow();
 
         if (ImGui::Selectable(TranslationManager::GetString((is_enabled) ? tstr_OverlayBarOvrlHide : tstr_OverlayBarOvrlShow), false))
         {
-            is_enabled = !is_enabled;
-
-            IPCManager::Get().PostConfigMessageToDashboardApp(configid_int_state_overlay_current_id_override, (int)overlay_id);
-            IPCManager::Get().PostConfigMessageToDashboardApp(configid_bool_overlay_enabled, is_enabled);
-            IPCManager::Get().PostConfigMessageToDashboardApp(configid_int_state_overlay_current_id_override, -1);
+            UIManager::Get()->SetOverlayEnabled(overlay_id, !is_enabled);
 
             HideMenus();
         }

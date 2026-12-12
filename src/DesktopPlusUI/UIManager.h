@@ -176,6 +176,7 @@ class UIManager
 
     public:
         static UIManager* Get();
+        void SetOverlayEnabled(unsigned int overlay_id, bool is_enabled);
 
         UIManager(bool desktop_mode, bool keyboard_editor_mode);
         ~UIManager();

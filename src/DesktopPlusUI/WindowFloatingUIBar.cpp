@@ -241,11 +241,7 @@ void WindowFloatingUIMainBar::Update(float actionbar_height, unsigned int overla
     {
         if (io.MouseDownDurationPrev[ImGuiMouseButton_Left] < 2.5f) //Don't do normal button behavior after lock toggle was triggered
         {
-            overlay_data.ConfigBool[configid_bool_overlay_enabled] = false;
-
-            IPCManager::Get().PostConfigMessageToDashboardApp(configid_int_state_overlay_current_id_override, (int)overlay_id);
-            IPCManager::Get().PostConfigMessageToDashboardApp(configid_bool_overlay_enabled, false);
-            IPCManager::Get().PostConfigMessageToDashboardApp(configid_int_state_overlay_current_id_override, -1);
+            UIManager::Get()->SetOverlayEnabled(overlay_id, false);
         }
     }
 

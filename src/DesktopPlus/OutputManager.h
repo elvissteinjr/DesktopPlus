@@ -118,6 +118,7 @@ class OutputManager
         void DesktopDuplicationResume();
 
         bool HandleOpenVREvents();  //Returns true if quit event happened
+        void UpdateVRScene(bool apply_visibility = true);
         void OnOpenVRMouseEvent(const vr::VREvent_t& vr_event, unsigned int& current_overlay_old);
         void HandleKeyboardMessage(IPCActionID ipc_action_id, LPARAM lparam);
         bool HandleOverlayProfileLoadMessage(LPARAM lparam);
@@ -227,6 +228,9 @@ class OutputManager
         int m_OvrlDesktopDuplActiveCount;
         ULONGLONG m_OvrlDesktopDuplInactiveTick; //Tick when m_OvrlDesktopDuplActiveCount went 0, for delayed idle cleanup
         bool m_OvrlDashboardActive;
+        uint32_t m_VRSceneProcessID = 0;
+        int m_VRSceneSession = 0;
+        ULONGLONG m_VRSceneIdleSince = 0;
         bool m_OvrlInputActive;
         ULONGLONG m_GlobalInputDetectionTick;    //We delay the race to idle to give a window for detecting any globally bound input actions, reset on dashboard close and input reload events
         bool m_OvrlDirectDragActive;

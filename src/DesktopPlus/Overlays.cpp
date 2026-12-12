@@ -239,7 +239,7 @@ bool Overlay::ShouldBeVisible() const
 {
     const OverlayConfigData& data = OverlayManager::Get().GetConfigData(m_ID);
 
-    if (!data.ConfigBool[configid_bool_overlay_enabled])
+    if (!data.IsEnabled())
         return false;
 
     //Enabled theater mode is always visible

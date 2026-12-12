@@ -154,7 +154,7 @@ void WindowOverlayBar::UpdateOverlayButtons()
         bool b_window_icon_available;
         TextureManager::Get().GetOverlayIconTextureInfo(data, b_size, b_uv_min, b_uv_max, false, &b_window_icon_available);
 
-        const ImVec4 tint_color = ImVec4(1.0f, 1.0f, 1.0f, data.ConfigBool[configid_bool_overlay_enabled] ? 1.0f : 0.5f); //Half-transparent when hidden
+        const ImVec4 tint_color = ImVec4(1.0f, 1.0f, 1.0f, data.IsEnabled() ? 1.0f : 0.5f); //Half-transparent when hidden
 
         bool ret = ImGui::ImageButton("OverlayButton", io.Fonts->TexID, b_size_default, b_uv_min, b_uv_max, ImVec4(0.0f, 0.0f, 0.0f, 0.0f), tint_color);
 
@@ -275,14 +275,7 @@ void WindowOverlayBar::UpdateOverlayButtons()
                 const int click_count = ImGui::GetMouseClickedCount(ImGuiMouseButton_Left);
                 if ((click_count > 1) && (click_count % 2 == 0))     //ImGui keeps counting up, so fast double-clicks in a row don't get detected as such with ImGui::IsMouseDoubleClicked()
                 {
-                    OverlayConfigData& data = OverlayManager::Get().GetConfigData(i);
-                    bool& is_enabled = data.ConfigBool[configid_bool_overlay_enabled];
-
-                    is_enabled = !is_enabled;
-
-                    IPCManager::Get().PostConfigMessageToDashboardApp(configid_int_state_overlay_current_id_override, i);
-                    IPCManager::Get().PostConfigMessageToDashboardApp(configid_bool_overlay_enabled, is_enabled);
-                    IPCManager::Get().PostConfigMessageToDashboardApp(configid_int_state_overlay_current_id_override, -1);
+                    UIManager::Get()->SetOverlayEnabled(i, !OverlayManager::Get().GetConfigData(i).IsEnabled());
                 }
 
                 //Quick switch properties via right-click
@@ -522,16 +515,12 @@ void WindowOverlayBar::MenuOverlayButton(unsigned int overlay_id, ImVec2 pos, bo
             HideMenus();
         }
 
-        bool& is_enabled = OverlayManager::Get().GetConfigData(overlay_id).ConfigBool[configid_bool_overlay_enabled];
+        const bool is_enabled = OverlayManager::Get().GetConfigData(overlay_id).IsEnabled();
         WindowOverlayProperties& properties_window = UIManager::Get()->GetOverlayPropertiesWindow();
 
         if (ImGui::Selectable(TranslationManager::GetString((is_enabled) ? tstr_OverlayBarOvrlHide : tstr_OverlayBarOvrlShow), false))
         {
-            is_enabled = !is_enabled;
-
-            IPCManager::Get().PostConfigMessageToDashboardApp(configid_int_state_overlay_current_id_override, (int)overlay_id);
-            IPCManager::Get().PostConfigMessageToDashboardApp(configid_bool_overlay_enabled, is_enabled);
-            IPCManager::Get().PostConfigMessageToDashboardApp(configid_int_state_overlay_current_id_override, -1);
+            UIManager::Get()->SetOverlayEnabled(overlay_id, !is_enabled);
 
             HideMenus();
         }

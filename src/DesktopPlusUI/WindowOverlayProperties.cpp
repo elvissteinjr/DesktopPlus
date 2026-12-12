@@ -203,10 +203,11 @@ void WindowOverlayProperties::DesktopModeOnTitleIconClick()
     const int click_count = ImGui::GetMouseClickedCount(ImGuiMouseButton_Left);
     if ((click_count > 1) && (click_count % 2 == 0))     //ImGui keeps counting up so fast double-clicks in a row don't get detected as such with ImGui::IsMouseDoubleClicked()
     {    
-        bool& is_enabled = ConfigManager::GetRef(configid_bool_overlay_enabled);
-        is_enabled = !is_enabled;
-
-        IPCManager::Get().PostConfigMessageToDashboardApp(configid_bool_overlay_enabled, is_enabled);
+        if (m_ActiveOverlayID != k_ulOverlayID_None)
+        {
+            const OverlayConfigData& data = OverlayManager::Get().GetConfigData(m_ActiveOverlayID);
+            UIManager::Get()->SetOverlayEnabled(m_ActiveOverlayID, !data.IsEnabled());
+        }
     }
 }
 
@@ -253,7 +254,7 @@ void WindowOverlayProperties::WindowUpdate()
     }
 
     //Set title icon/text alpha based on overlay visibility
-    m_TitleBarTitleIconAlpha = (ConfigManager::GetValue(configid_bool_overlay_enabled)) ? 1.0f : 0.5f;
+    m_TitleBarTitleIconAlpha = (OverlayManager::Get().GetConfigData(m_ActiveOverlayID).IsEnabled()) ? 1.0f : 0.5f;
 
     //Check for double clicks if the icon is being clicked
     if (m_IsTitleIconClicked)
@@ -668,6 +669,19 @@ void WindowOverlayProperties::UpdatePageMainCatPosition()
     if (TranslatedComboAnimated("##ComboPositionDisplayMode", mode_display, tstr_OvrlPropsPositionDispModeAlways, tstr_OvrlPropsPositionDispModeDPlus))
     {
         IPCManager::Get().PostConfigMessageToDashboardApp(configid_int_overlay_display_mode, mode_display);
+    }
+
+    ImGui::NextColumn();
+
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextUnformatted(TranslationManager::GetString(tstr_OvrlPropsPositionAutoHideInVRScene));
+    ImGui::NextColumn();
+
+    bool& auto_hide = ConfigManager::GetRef(configid_bool_overlay_auto_hide_in_vr_scene);
+    if (ImGui::Checkbox("##AutoHideInVRScene", &auto_hide))
+    {
+        ConfigManager::SetValue(configid_int_overlay_state_auto_hide_show_session, 0);
+        IPCManager::Get().PostConfigMessageToDashboardApp(configid_bool_overlay_auto_hide_in_vr_scene, auto_hide);
     }
 
     ImGui::NextColumn();

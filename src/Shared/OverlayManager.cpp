@@ -165,6 +165,7 @@ unsigned int OverlayManager::DuplicateOverlay(const OverlayConfigData& data, uns
     m_OverlayConfigData.push_back(data);
 
     OverlayConfigData& new_data = m_OverlayConfigData.back();
+    new_data.ConfigInt[configid_int_overlay_state_auto_hide_show_session] = 0;
 
     #ifdef DPLUS_UI
         if (new_data.ConfigInt[configid_int_overlay_capture_source] == ovrl_capsource_ui)
@@ -1304,14 +1305,14 @@ bool OverlayManager::MatchOverlayTags(const char* str_tags_a, const char* str_ta
             }
             else if ((tag_a_length + 1 == sizeof("Ovrl_Visible")) && (memcmp(tag_a_start, "Ovrl_Visible", tag_a_length) == 0))
             {
-                if (data_b->ConfigBool[configid_bool_overlay_enabled])
+                if (data_b->IsEnabled())
                 {
                     return true;
                 }
             }
             else if ((tag_a_length + 1 == sizeof("Ovrl_Hidden")) && (memcmp(tag_a_start, "Ovrl_Hidden", tag_a_length) == 0))
             {
-                if (!data_b->ConfigBool[configid_bool_overlay_enabled])
+                if (!data_b->IsEnabled())
                 {
                     return true;
                 }

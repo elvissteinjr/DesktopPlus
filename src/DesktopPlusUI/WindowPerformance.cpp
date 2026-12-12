@@ -1880,7 +1880,7 @@ bool WindowPerformance::IsAnyOverlayUsingPerformanceMonitor()
     {
         const OverlayConfigData& data = OverlayManager::Get().GetConfigData(i);
 
-        if ( (data.ConfigBool[configid_bool_overlay_enabled]) && (data.ConfigInt[configid_int_overlay_capture_source] == ovrl_capsource_ui) )
+        if ( (data.IsEnabled()) && (data.ConfigInt[configid_int_overlay_capture_source] == ovrl_capsource_ui) )
         {
             vr::VROverlayHandle_t ovrl_handle = data.ConfigHandle[configid_handle_overlay_state_overlay_handle];
 

@@ -426,7 +426,7 @@ void ActionManager::DoShowOverlayCommand(const ActionCommand& command, OverlayID
             bool is_enabled = true;
             switch (command_arg)
             {
-                case ActionCommand::command_arg_toggle:      is_enabled = !data.ConfigBool[configid_bool_overlay_enabled]; break;
+                case ActionCommand::command_arg_toggle:      is_enabled = !data.IsEnabled();                              break;
                 case ActionCommand::command_arg_always_show: is_enabled = true;                                            break;
                 case ActionCommand::command_arg_always_hide: is_enabled = false;                                           break;
             }

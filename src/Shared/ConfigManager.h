@@ -41,6 +41,7 @@ enum ConfigID_Bool
     configid_bool_overlay_floatingui_extras_enabled,
     configid_bool_overlay_actionbar_enabled,
     configid_bool_overlay_actionbar_order_use_global,
+    configid_bool_overlay_auto_hide_in_vr_scene,
     configid_bool_overlay_state_no_output,
     configid_bool_overlay_state_browser_allow_transparency_is_pending,
     configid_bool_overlay_state_browser_nav_can_go_back,
@@ -163,6 +164,7 @@ enum ConfigID_Int
     configid_int_overlay_state_content_width,
     configid_int_overlay_state_content_height,
     configid_int_overlay_state_fps,
+    configid_int_overlay_state_auto_hide_show_session,
     configid_int_overlay_MAX,
     configid_int_interface_overlay_current_id,
     configid_int_interface_desktop_listing_style,
@@ -202,6 +204,7 @@ enum ConfigID_Int
     configid_int_state_laser_pointer_device_hint,           //Used by dragging functions when laser pointer device can't be determined via other means (value is tracked device index)
     configid_int_state_dplus_laser_pointer_device,          //Tracked device index for active Desktop+ laser pointer
     configid_int_state_browser_content_blocker_list_count,
+    configid_int_state_vr_scene_session,                    //0 while idle, positive ID for each active scene process
     configid_int_MAX
 };
 
@@ -398,6 +401,8 @@ class OverlayConfigData
         ActionManager::ActionList ConfigActionBarOrder;
 
         OverlayConfigData();
+        int GetAutoHideSceneSession() const;
+        bool IsEnabled() const;
 };
 
 class Ini;

@@ -864,6 +864,10 @@ Sets the level of smoothing/stabilization applied to the overlay origin.
 
 - **Display Mode**:  
 Click on the drop-down list to select a display mode. Display modes restricts under which condition the overlay is visible. For example, "Only In-Game" only shows the overlay while a game/scene application is active and hides it while the dashboard is visible.
+- **Auto-hide During VR Apps**:
+  Hides this overlay while a SteamVR scene application is active. SteamVR Home is treated as idle.
+  You can still use Show/Hide or an overlay visibility action during the app. The overlay returns to its saved visibility when the app exits, subject to its display mode.
+  This setting is available for overlays with origins other than Theater Screen.
 
 - **Position**:
   - **[Change]**:  

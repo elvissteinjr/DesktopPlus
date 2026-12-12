@@ -27,9 +27,9 @@ class AppProfileManager
         bool m_IsProfileActiveWithOverlayProfile = false;
 
         std::string GetCurrentSceneAppKey() const;
-        std::string GetProcessAppKey(uint32_t pid) const;
 
     public:
+        std::string GetProcessAppKey(uint32_t pid) const;
         bool LoadProfilesFromFile();
         void SaveProfilesToFile();
 
